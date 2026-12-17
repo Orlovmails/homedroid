@@ -61,7 +61,8 @@ object Storage {
         } else emptyList()
         val system = StorageCore.merge(declared, scanned, rawMounts).mapNotNull { c ->
             val appDir = appDirs.firstOrNull { it.path.startsWith(c.root.path + "/") }
-            val appDirOnly = Build.VERSION.SDK_INT < 30 && !c.primary
+            // Android 5-6 with the SD card write group (a rooted phone's platform.xml) can use the whole card.
+            val appDirOnly = Build.VERSION.SDK_INT < 30 && !c.primary && !(Build.VERSION.SDK_INT < 24 && c.root.canWrite())
             if (appDirOnly && appDir == null) return@mapNotNull null
             Volume(StorageCore.label(c.description, c.usb), c.root, c.removable, appDir, appDirOnly)
         }
@@ -112,6 +113,7 @@ object Storage {
         legacyRemovableRoots(sm).filter { root -> known.none { it.path.startsWith(root.path + "/") } }
             .map { File(it, "Android/data/${ctx.packageName}/files") }
             .filter { dir ->
+                if (!dir.isDirectory) dir.mkdirs() // works where the card is writable (see appDirOnly)
                 if (!dir.isDirectory) runCatching { askMountServiceToCreate(ctx, sm, dir) }
                 dir.isDirectory
             }
@@ -123,12 +125,13 @@ object Storage {
     }
 
     /**
-     * Whole cards on Android 5-6: readable with the storage permission but writable only inside the
-     * app's folder, so Files lists them read-only (beside that folder, when it exists).
+     * Whole cards on Android 5-6: readable with the storage permission but usually writable only
+     * inside the app's folder, so Files lists them read-only (beside that folder, when it exists).
+     * A writable card is a regular volume instead.
      */
     fun readOnlyLegacyCards(ctx: Context): List<File> =
         if (Build.VERSION.SDK_INT >= 24) emptyList()
-        else legacyRemovableRoots(ctx.systemService(StorageManager::class.java)).filter { it.canRead() }
+        else legacyRemovableRoots(ctx.systemService(StorageManager::class.java)).filter { it.canRead() && !it.canWrite() }
 
     fun hasAccess(ctx: Context): Boolean =
         if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
