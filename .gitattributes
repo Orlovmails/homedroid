@@ -6,3 +6,5 @@
 # Sourced or read line by line by the native build scripts (homedroid5.1 port: a CRLF checkout broke them).
 native/*.env text eol=lf
 native/*.txt text eol=lf
+# Shipped in the APK and run or parsed on the phone (the apk/wget shims failed with CRLF from a Windows checkout).
+app/src/main/assets/** eol=lf

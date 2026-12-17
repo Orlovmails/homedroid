@@ -54,6 +54,7 @@
          :8091) and to LAN services the user points it at (Ollama, feeds, ntfy). Android's default
          blocked these silently, so on-phone AI never became ready in 0.9.0. -->
     <application
+        android:name=".HomedroidApp"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

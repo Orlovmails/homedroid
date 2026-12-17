@@ -18,6 +18,7 @@ are the patch files in `native/patches/`.
 | github.com/pkg/sftp | see `native/sshd/go.sum` | BSD-2-Clause | https://github.com/pkg/sftp |
 | xterm.js and its fit addon (web terminal, in `app/src/main/assets/vendor`) | 6.0.0 / 0.11.0 | MIT | https://github.com/xtermjs/xterm.js |
 | JetBrains Mono (bundled terminal font) | 2.304 | OFL-1.1 | https://github.com/JetBrains/JetBrainsMono |
+| Mozilla CA root certificates (`app/src/main/assets/cacert.pem`, from Alpine ca-certificates; trusted in addition to the system store on Android below 7.1.1) | 20261020-r0 | MPL-2.0 | https://gitlab.alpinelinux.org/alpine/ca-certificates |
 
 ## Dashboard module artwork
 
