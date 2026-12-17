@@ -77,6 +77,10 @@ class FileBrowser(private val ctx: Context, private val paths: Paths) {
             val dir = if (v.appDirOnly || !Storage.hasAccess(ctx)) v.appDir else v.root
             if (dir != null && dir.canRead()) add(FileRoot("volume${i + 1}", v.label, dir))
         }
+        // Android 5-6 cards without an app folder: browse and download only (homedroid5.1 port).
+        Storage.readOnlyLegacyCards(ctx).forEachIndexed { i, dir ->
+            add(FileRoot("card${i + 1}", "SD card (read only)", dir))
+        }
     }.filter { it.dir.isDirectory }
 
     fun handle(r: Request, seg: List<String>): Response {

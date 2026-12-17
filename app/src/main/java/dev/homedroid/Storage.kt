@@ -36,7 +36,9 @@ object Storage {
      */
     fun volumes(ctx: Context): List<Volume> {
         val sm = ctx.systemService(StorageManager::class.java)
-        val appDirs = ctx.getExternalFilesDirs(null).filterNotNull()
+        val appDirs = ctx.getExternalFilesDirs(null).filterNotNull().let { dirs ->
+            if (Build.VERSION.SDK_INT < 24) dirs + missingLegacyAppDirs(ctx, sm, dirs) else dirs
+        }
         // Android 5-6 have no StorageVolume API: derive the volumes from the app's own external dirs.
         val systemVolumes = if (Build.VERSION.SDK_INT >= 24) sm.storageVolumes else emptyList()
         val declared = if (Build.VERSION.SDK_INT < 24) legacyVolumes(appDirs) else systemVolumes.mapNotNull { v ->
@@ -83,6 +85,50 @@ object Storage {
         }
         VolumeCandidate(root, desc, removable, primary, !primary && StorageCore.looksLikeUsb(desc))
     }
+
+    /**
+     * Android 5-6 build getExternalFilesDirs from the SECONDARY_STORAGE variable, which some
+     * firmwares (MediaTek ones with swappable storage, such as the Lenovo P1ma40) leave empty, so
+     * the SD card is missing (homedroid5.1 port). StorageManager's hidden volume list still has it.
+     */
+    private fun legacyRemovableRoots(sm: StorageManager): List<File> = try {
+        val volumes = sm.javaClass.getMethod("getVolumeList").invoke(sm) as Array<*>
+        val state = sm.javaClass.getMethod("getVolumeState", String::class.java)
+        volumes.filterNotNull().mapNotNull { v ->
+            val path = v.javaClass.getMethod("getPath").invoke(v) as? String ?: return@mapNotNull null
+            val primary = v.javaClass.getMethod("isPrimary").invoke(v) as? Boolean ?: true
+            if (primary || !StorageCore.isUsableState(state.invoke(sm, path) as? String)) null else File(path)
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /**
+     * The app's folder on each card that getExternalFilesDirs left out. The mount service shares the
+     * missing variable and refuses to create it ("Invalid mkdirs path"), so the folder is used only
+     * if it already exists; `adb shell mkdir -p <card>/Android/data/dev.homedroid/files` makes it.
+     */
+    private fun missingLegacyAppDirs(ctx: Context, sm: StorageManager, known: List<File>): List<File> =
+        legacyRemovableRoots(sm).filter { root -> known.none { it.path.startsWith(root.path + "/") } }
+            .map { File(it, "Android/data/${ctx.packageName}/files") }
+            .filter { dir ->
+                if (!dir.isDirectory) runCatching { askMountServiceToCreate(ctx, sm, dir) }
+                dir.isDirectory
+            }
+
+    /** What getExternalFilesDirs does on a healthy firmware; a no-op where it is refused. */
+    private fun askMountServiceToCreate(ctx: Context, sm: StorageManager, dir: File) {
+        val mount = StorageManager::class.java.getDeclaredField("mMountService").apply { isAccessible = true }.get(sm) ?: return
+        mount.javaClass.getMethod("mkdirs", String::class.java, String::class.java).invoke(mount, ctx.packageName, dir.absolutePath)
+    }
+
+    /**
+     * Whole cards on Android 5-6: readable with the storage permission but writable only inside the
+     * app's folder, so Files lists them read-only (beside that folder, when it exists).
+     */
+    fun readOnlyLegacyCards(ctx: Context): List<File> =
+        if (Build.VERSION.SDK_INT >= 24) emptyList()
+        else legacyRemovableRoots(ctx.systemService(StorageManager::class.java)).filter { it.canRead() }
 
     fun hasAccess(ctx: Context): Boolean =
         if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
