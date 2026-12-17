@@ -94,4 +94,25 @@ class LegacyTrustCoreTest {
         }
         assertFalse(fallback.calls > 0)
     }
+
+    @Test
+    fun recheckOnlyForUnknownRootAloneOnOldAndroid() {
+        val untrusted = LegacyTrustCore.SSL_UNTRUSTED
+        assertTrue(LegacyTrustCore.mayRecheck(setOf(untrusted), 22))
+        assertTrue(LegacyTrustCore.mayRecheck(setOf(untrusted), 24))
+        assertFalse(LegacyTrustCore.mayRecheck(setOf(untrusted), 25))
+        assertFalse(LegacyTrustCore.mayRecheck(setOf(untrusted, 1), 22)) // also expired
+        assertFalse(LegacyTrustCore.mayRecheck(setOf(2), 22)) // wrong host
+        assertFalse(LegacyTrustCore.mayRecheck(emptySet(), 22))
+    }
+
+    @Test
+    fun sameLeafNeedsIdenticalNonEmptyBytes() {
+        val a = byteArrayOf(1, 2, 3)
+        assertTrue(LegacyTrustCore.sameLeaf(a, byteArrayOf(1, 2, 3)))
+        assertFalse(LegacyTrustCore.sameLeaf(a, byteArrayOf(1, 2, 4)))
+        assertFalse(LegacyTrustCore.sameLeaf(null, a))
+        assertFalse(LegacyTrustCore.sameLeaf(a, null))
+        assertFalse(LegacyTrustCore.sameLeaf(ByteArray(0), ByteArray(0)))
+    }
 }

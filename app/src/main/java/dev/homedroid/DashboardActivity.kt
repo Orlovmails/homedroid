@@ -98,7 +98,10 @@ class DashboardActivity : MobileActivity() {
                 private fun overrideUrl(uri: Uri, mainFrame: Boolean): Boolean {
                     if (PhoneSettings.isPanelUrl(uri.toString(), port)) return false
                     if (mainFrame && uri.scheme in setOf("http", "https")) {
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        // Before Android 7.1.1 the system browser rejects sites on newer roots
+                        // (e.g. login.tailscale.com), so use the in-app browser there.
+                        if (Build.VERSION.SDK_INT < LegacyTrustCore.NEEDED_BELOW_SDK) BrowserActivity.open(this@DashboardActivity, uri.toString())
+                        else runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     }
                     return true
                 }

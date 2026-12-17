@@ -1,11 +1,15 @@
 package dev.homedroid
 
 import java.io.InputStream
+import java.net.InetSocketAddress
 import java.security.KeyStore
 import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManager
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
@@ -74,6 +78,43 @@ object LegacyTrustCore {
 
         override fun getAcceptedIssuers(): Array<X509Certificate> =
             primary.acceptedIssuers + fallback.acceptedIssuers
+    }
+
+    /** android.net.http.SslError.SSL_UNTRUSTED: the chain ends at a root the WebView doesn't know. */
+    const val SSL_UNTRUSTED = 3
+
+    /**
+     * Whether the in-app browser may check a WebView TLS error against the bundled roots itself.
+     * Only when an unknown root is the sole error ([errors] holds every SslError code the WebView
+     * set), and only where the system store is known to be stale. Expired, wrong-host, invalid or
+     * not-yet-valid certificates are never rechecked, and the recheck validates everything again.
+     */
+    fun mayRecheck(errors: Set<Int>, sdk: Int): Boolean = sdk < NEEDED_BELOW_SDK && errors == setOf(SSL_UNTRUSTED)
+
+    /** True when the WebView saw exactly the leaf certificate a verified handshake returned. */
+    fun sameLeaf(seen: ByteArray?, verified: ByteArray?): Boolean =
+        seen != null && verified != null && seen.isNotEmpty() && seen.contentEquals(verified)
+
+    /**
+     * Connects to [host]:[port] with [ctx] (which validates the chain), checks the host name and
+     * returns the server's leaf certificate in DER. Throws if either check fails.
+     */
+    fun verifiedLeaf(ctx: SSLContext, host: String, port: Int, timeoutMs: Int = 10_000): ByteArray {
+        val plain = java.net.Socket()
+        plain.use {
+            it.soTimeout = timeoutMs
+            it.connect(InetSocketAddress(host, port), timeoutMs)
+            val tls = ctx.socketFactory.createSocket(it, host, port, true) as SSLSocket
+            // SNI: SSLParameters.setServerNames is API 24 on Android; Conscrypt there has setHostname.
+            runCatching { tls.javaClass.getMethod("setHostname", String::class.java).invoke(tls, host) }
+            tls.use { s ->
+                s.startHandshake()
+                if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, s.session)) {
+                    throw SSLPeerUnverifiedException("certificate does not match $host")
+                }
+                return s.session.peerCertificates.first().encoded
+            }
+        }
     }
 
     /** A TLS context trusting the platform store plus the certificates in [pem]. */

@@ -51,6 +51,16 @@
     <string name="label_apps">Apps</string>
     <string name="label_settings">Settings</string>
     <string name="label_dashboard">Control panel</string>
+    <string name="label_browser">Browser</string>
+    <string name="browser_address">Address</string>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_close">Close</string>
+    <string name="browser_open_external">Open in another browser</string>
+    <string name="browser_cert_error">This site\'s certificate could not be verified, so the page was not opened.</string>
+    <string name="browser_no_app">No other browser can open this link</string>
+    <string name="browser_bad_address">Enter a web address</string>
     <string name="label_lock">Homedroid</string>
     <string name="label_dock">Dock</string>
 

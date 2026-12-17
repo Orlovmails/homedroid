@@ -51,6 +51,16 @@
     <string name="label_apps">Apps</string>
     <string name="label_settings">Ajustes</string>
     <string name="label_dashboard">Panel de control</string>
+    <string name="label_browser">Navegador</string>
+    <string name="browser_address">Dirección</string>
+    <string name="browser_back">Atrás</string>
+    <string name="browser_forward">Adelante</string>
+    <string name="browser_reload">Recargar</string>
+    <string name="browser_close">Cerrar</string>
+    <string name="browser_open_external">Abrir en otro navegador</string>
+    <string name="browser_cert_error">No se pudo verificar el certificado del sitio, así que la página no se abrió.</string>
+    <string name="browser_no_app">Ningún otro navegador puede abrir este enlace</string>
+    <string name="browser_bad_address">Escribe una dirección web</string>
     <string name="label_lock">Homedroid</string>
     <string name="label_dock">Dock</string>
 

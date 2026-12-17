@@ -51,6 +51,16 @@
     <string name="label_apps">Приложения</string>
     <string name="label_settings">Настройки</string>
     <string name="label_dashboard">Панель управления</string>
+    <string name="label_browser">Браузер</string>
+    <string name="browser_address">Адрес</string>
+    <string name="browser_back">Назад</string>
+    <string name="browser_forward">Вперёд</string>
+    <string name="browser_reload">Обновить</string>
+    <string name="browser_close">Закрыть</string>
+    <string name="browser_open_external">Открыть в другом браузере</string>
+    <string name="browser_cert_error">Не удалось проверить сертификат сайта, поэтому страница не открыта.</string>
+    <string name="browser_no_app">Нет другого браузера для этой ссылки</string>
+    <string name="browser_bad_address">Введите адрес сайта</string>
     <string name="label_lock">Homedroid</string>
     <string name="label_dock">Dock</string>
 

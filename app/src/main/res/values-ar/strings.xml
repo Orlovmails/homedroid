@@ -51,6 +51,16 @@
     <string name="label_apps">التطبيقات</string>
     <string name="label_settings">الإعدادات</string>
     <string name="label_dashboard">لوحة التحكم</string>
+    <string name="label_browser">المتصفح</string>
+    <string name="browser_address">العنوان</string>
+    <string name="browser_back">رجوع</string>
+    <string name="browser_forward">تقدّم</string>
+    <string name="browser_reload">إعادة التحميل</string>
+    <string name="browser_close">إغلاق</string>
+    <string name="browser_open_external">الفتح في متصفح آخر</string>
+    <string name="browser_cert_error">تعذّر التحقق من شهادة الموقع، لذلك لم تُفتح الصفحة.</string>
+    <string name="browser_no_app">لا يوجد متصفح آخر يمكنه فتح هذا الرابط</string>
+    <string name="browser_bad_address">أدخل عنوان ويب</string>
     <string name="label_lock">Homedroid</string>
     <string name="label_dock">Dock</string>
 
