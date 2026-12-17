@@ -88,6 +88,7 @@
             android:label="@string/label_settings" android:parentActivityName=".MainActivity" />
         <activity android:name=".BrowserActivity" android:exported="false"
             android:label="@string/label_browser" android:windowSoftInputMode="adjustResize"
+            android:enableOnBackInvokedCallback="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <activity android:name=".DashboardActivity" android:exported="false"
             android:label="@string/label_dashboard" android:windowSoftInputMode="adjustResize"

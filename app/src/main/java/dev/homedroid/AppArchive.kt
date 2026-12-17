@@ -204,14 +204,22 @@ object AppArchive {
         return f
     }
 
+    // POSIX attributes aren't in desugared java.nio.file below API 26 (homedroid5.1 port): those
+    // calls throw there, so fall back to android.system.Os (API 21). The JVM tests take the nio path.
+    @android.annotation.SuppressLint("NioDesugaring")
     private fun mode(p: Path): Int = try {
         Files.getPosixFilePermissions(p, LinkOption.NOFOLLOW_LINKS).sumOf { 1 shl (8 - it.ordinal) }
-    } catch (_: Exception) { -1 }
+    } catch (_: Exception) {
+        try { android.system.Os.lstat(p.toString()).st_mode and 0x1ff } catch (_: Throwable) { -1 }
+    }
 
+    @android.annotation.SuppressLint("NioDesugaring")
     private fun setMode(f: File, mode: Int) {
         if (mode < 0) return
         try {
             Files.setPosixFilePermissions(f.toPath(), PosixFilePermission.values().filter { mode and (1 shl (8 - it.ordinal)) != 0 }.toSet())
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+            try { android.system.Os.chmod(f.path, mode) } catch (_: Throwable) {}
+        }
     }
 }

@@ -114,6 +114,9 @@ class BrowserActivity : MobileActivity() {
         }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
+        }
 
         val start = intent.getStringExtra(EXTRA_URL)?.let(BrowserCore::normalize)
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
@@ -143,10 +146,14 @@ class BrowserActivity : MobileActivity() {
         web.saveState(outState)
     }
 
-    @Deprecated("Back navigation inside the page first")
-    override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+    private fun goBack() {
+        if (web.canGoBack()) web.goBack() else finish()
     }
+
+    // API 33+ uses OnBackInvokedDispatcher (registered in onCreate); this covers older versions.
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    @Deprecated("Legacy back callback below API 33")
+    override fun onBackPressed() { goBack() }
 
     override fun onDestroy() {
         web.destroy()
@@ -176,6 +183,8 @@ class BrowserActivity : MobileActivity() {
             return true
         }
 
+        // proceed() only after LegacyTrustCore revalidates the chain and host for this exact leaf.
+        @android.annotation.SuppressLint("WebViewClientOnReceivedSslError")
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
             val codes = (0..5).filter { error.hasError(it) }.toSet()
             val tls = HomedroidApp.legacyTls

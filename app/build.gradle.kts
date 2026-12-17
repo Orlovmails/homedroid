@@ -88,12 +88,6 @@ android {
         }
     }
 
-    // PORT-TEMP: inventory of framework calls newer than minSdk; removed after the port pass.
-    lint {
-        checkOnly += "NewApi"
-        abortOnError = false
-    }
-
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
