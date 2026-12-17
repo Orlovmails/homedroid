@@ -11137,22 +11137,26 @@ Object.assign(ACT, {
 
 // ---- Root feature: keep-alive ----
 // The commands that give an unrooted phone the same effect; they match what the phone runs with root (RootKeepAliveCore.adbCommands).
-const rtKaCommands = (pkg, phantom) => [
+// Each step needs the Android version that brought it (doze 6, appops 8, standby buckets 9); an unknown sdk is treated as new.
+const rtKaCommands = (pkg, phantom, sdk = 99) => [
   ...(phantom ? ['adb shell device_config set_sync_disabled_for_tests persistent',
     'adb shell device_config put activity_manager max_phantom_processes 2147483647',
     'adb shell settings put global settings_enable_monitor_phantom_procs false'] : []),
-  `adb shell dumpsys deviceidle whitelist +${pkg}`,
-  `adb shell cmd appops set ${pkg} RUN_ANY_IN_BACKGROUND allow`,
-  `adb shell am set-standby-bucket ${pkg} active`];
+  ...(sdk >= 23 ? [`adb shell dumpsys deviceidle whitelist +${pkg}`] : []),
+  ...(sdk >= 26 ? [`adb shell cmd appops set ${pkg} RUN_ANY_IN_BACKGROUND allow`] : []),
+  ...(sdk >= 28 ? [`adb shell am set-standby-bucket ${pkg} active`] : [])];
 ROOT_UI['keep-alive'] = {
   copy: {
-    en: {title: 'Without root', hint: 'A phone that isn’t rooted gets the same effect by running these commands once from a computer with adb.', copy: 'Copy commands', copied: 'Commands copied'},
-    'pt-BR': {title: 'Sem root', hint: 'Um telefone sem root obtém o mesmo efeito executando estes comandos uma vez, de um computador com adb.', copy: 'Copiar comandos', copied: 'Comandos copiados'},
-    ar: {title: 'بدون root', hint: 'يمكن للهاتف غير المروّت الحصول على التأثير نفسه بتشغيل هذه الأوامر مرة واحدة من حاسوب عبر adb.', copy: 'نسخ الأوامر', copied: 'تم نسخ الأوامر'},
-    ru: {title: 'Без root', hint: 'Телефон без root получит тот же эффект, если один раз выполнить эти команды с компьютера через adb.', copy: 'Копировать команды', copied: 'Команды скопированы'},
+    en: {title: 'Without root', hint: 'A phone that isn’t rooted gets the same effect by running these commands once from a computer with adb.', copy: 'Copy commands', copied: 'Commands copied',
+      oom: 'This Android has no doze or background limits: only the low memory killer can stop modules. With root, the feature gives module processes a lower kill priority (oom_score_adj). There is no adb equivalent.', oomCount: 'Processes protected: {n}'},
+    'pt-BR': {title: 'Sem root', hint: 'Um telefone sem root obtém o mesmo efeito executando estes comandos uma vez, de um computador com adb.', copy: 'Copiar comandos', copied: 'Comandos copiados', oom: 'Este Android não tem doze nem limites em segundo plano: só o low memory killer pode parar os módulos. Com root, o recurso dá aos processos dos módulos uma prioridade de encerramento menor (oom_score_adj). Não há equivalente via adb.', oomCount: 'Processos protegidos: {n}'},
+    ar: {title: 'بدون root', hint: 'يمكن للهاتف غير المروّت الحصول على التأثير نفسه بتشغيل هذه الأوامر مرة واحدة من حاسوب عبر adb.', copy: 'نسخ الأوامر', copied: 'تم نسخ الأوامر', oom: 'لا يحتوي هذا الإصدار من Android على doze ولا على قيود الخلفية: وحده low memory killer يمكنه إيقاف الوحدات. مع الروت، تمنح الميزة عمليات الوحدات أولوية إنهاء أقل (oom_score_adj). لا يوجد مكافئ عبر adb.', oomCount: 'العمليات المحمية: {n}'},
+    ru: {title: 'Без root', hint: 'Телефон без root получит тот же эффект, если один раз выполнить эти команды с компьютера через adb.', copy: 'Копировать команды', copied: 'Команды скопированы', oom: 'В этой версии Android нет doze и фоновых ограничений: модули может остановить только low memory killer. С root функция понижает приоритет завершения процессов модулей (oom_score_adj). Через adb аналога нет.', oomCount: 'Защищено процессов: {n}'},
   },
   body(f, c) {
-    const st = f.status || {}, text = rtKaCommands(st.package || 'dev.homedroid', st.phantom !== false).join('\n');
+    const st = f.status || {}, text = rtKaCommands(st.package || 'dev.homedroid', st.phantom !== false, st.sdk ?? 99).join('\n');
+    if (!text) return `<div class="stack" style="gap:6px"><div class="hint">${esc(c.oom)}</div>
+      ${f.enabled && st.oomProtected >= 0 ? `<div class="hint">${esc(rtFill(c.oomCount, {n: st.oomProtected}))}</div>` : ''}</div>`;
     return `<div class="stack" style="gap:6px"><div class="title" style="font-weight:600">${esc(c.title)}</div><div class="hint">${esc(c.hint)}</div>
       <pre class="mono" dir="ltr" translate="no" style="white-space:pre-wrap;overflow:auto;margin:0">${esc(text)}</pre>
       <div><button type="button" class="btn sm" data-act="rtKaCopy" data-text="${esc(text)}" data-what="${esc(c.copied)}">${icon('copy')}${esc(c.copy)}</button></div></div>`;

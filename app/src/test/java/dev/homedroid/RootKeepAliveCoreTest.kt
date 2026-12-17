@@ -90,4 +90,47 @@ class RootKeepAliveCoreTest {
             good.replace("\"true\"", "\"\$(id)\""), good.replace("allow", "a b"),
         )) assertNull(bad, RootKeepAliveCore.Snapshot.fromJson(bad))
     }
+
+    @Test fun android5UsesOnlyTheOomScore() {
+        val apply = RootKeepAliveCore.applyScript(22, pkg, 10025, 7902)
+        assertTrue(apply.contains("oom_score_adj"))
+        assertTrue(apply.contains("echo ${RootKeepAliveCore.OOM_PROTECT} >"))
+        assertTrue(apply.contains("= 7902 ] && continue"))
+        assertTrue(apply.contains("= 10025 ] || continue"))
+        // No command that only exists on newer Android (Android 5 has no `cmd` and no doze).
+        assertFalse(apply.contains("deviceidle"))
+        assertFalse(apply.contains("cmd appops"))
+        assertFalse(apply.contains("set-standby-bucket"))
+        assertFalse(RootKeepAliveCore.snapshotScript(22, pkg).contains("deviceidle"))
+        assertFalse(RootKeepAliveCore.snapshotScript(22, pkg).contains("appops"))
+        assertTrue(RootKeepAliveCore.adbCommands(22, pkg).isEmpty())
+    }
+
+    @Test fun oomScoreNeedsAnAppUidAndPid() {
+        assertFalse(RootKeepAliveCore.applyScript(22, pkg).contains("oom_score_adj"))
+        assertFalse(RootKeepAliveCore.applyScript(22, pkg, 0, 7902).contains("oom_score_adj"))
+        assertFalse(RootKeepAliveCore.applyScript(22, pkg, 10025, 0).contains("oom_score_adj"))
+        assertFalse(RootKeepAliveCore.applyScript(23, pkg, 10025, 7902).contains("oom_score_adj"))
+    }
+
+    @Test fun revertOnAndroid5PutsTheScoreBack() {
+        val revert = RootKeepAliveCore.revertScript(22, pkg, RootKeepAliveCore.Snapshot(null, null, null, false, null), 10025, 7902)
+        assertTrue(revert.contains("echo 0 >"))
+        assertFalse(revert.contains("appops"))
+        assertFalse(revert.contains("deviceidle"))
+    }
+
+    @Test fun stepsFollowTheAndroidVersion() {
+        val m = RootKeepAliveCore.applyScript(23, pkg)
+        assertTrue(m.contains("deviceidle")); assertFalse(m.contains("cmd appops")); assertFalse(m.contains("set-standby-bucket"))
+        val o = RootKeepAliveCore.applyScript(26, pkg)
+        assertTrue(o.contains("cmd appops")); assertFalse(o.contains("set-standby-bucket"))
+        assertTrue(RootKeepAliveCore.applyScript(28, pkg).contains("set-standby-bucket"))
+    }
+
+    @Test fun oomCountIsParsed() {
+        assertEquals(10, RootKeepAliveCore.oomCount("KA_OOM 10\nKA_STEP oom 0\n"))
+        assertEquals(-1, RootKeepAliveCore.oomCount("KA_STEP oom 0\n"))
+        assertTrue(RootKeepAliveCore.failedSteps("KA_OOM 3\nKA_STEP oom 0\n").isEmpty())
+    }
 }

@@ -14,6 +14,21 @@ object RootKeepAliveCore {
     const val PHANTOM_KEY = "max_phantom_processes"
     const val MONITOR_KEY = "settings_enable_monitor_phantom_procs"
     const val SDK_PHANTOM = 31
+    /** `dumpsys deviceidle` (doze) arrived in Android 6, `cmd appops` with RUN_ANY_IN_BACKGROUND in 8, standby buckets in 9. */
+    const val SDK_DOZE = 23
+    const val SDK_APPOPS = 26
+    const val SDK_BUCKET = 28
+    /**
+     * Before doze, Android 5 frees memory only with the low memory killer, which picks processes by
+     * oom_score_adj. There the feature lowers the score of the app's child processes (daemons) so they
+     * go last, after cached apps (homedroid5.1 port). -500 stays above system services (about -650 and lower).
+     */
+    const val OOM_PROTECT = -500
+    /** How often Android 5 gives newly started module processes the lower score, in seconds. */
+    const val OOM_REPEAT_S = 60L
+
+    /** Whether this Android only has the low memory killer to guard against (no doze): 5.x. */
+    fun usesOomScore(sdk: Int) = sdk < SDK_DOZE
 
     /** Package names are letters, digits, `_` and `.`; anything else never reaches a shell. */
     fun validPackage(pkg: String) = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+").matches(pkg)
@@ -55,8 +70,12 @@ object RootKeepAliveCore {
             appendLine("echo \"KA_PHANTOM=\$(device_config get activity_manager $PHANTOM_KEY 2>/dev/null)\"")
             appendLine("echo \"KA_MONITOR=\$(settings get global $MONITOR_KEY 2>/dev/null)\"")
         }
-        appendLine("if dumpsys deviceidle whitelist 2>/dev/null | grep -F ${RootCore.quote(",$pkg,")} >/dev/null; then echo KA_IDLE=1; else echo KA_IDLE=0; fi")
-        appendLine("echo \"KA_APPOP=\$(cmd appops get ${RootCore.quote(pkg)} RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -m1 '^RUN_ANY_IN_BACKGROUND:')\"")
+        if (sdk >= SDK_DOZE) {
+            appendLine("if dumpsys deviceidle whitelist 2>/dev/null | grep -F ${RootCore.quote(",$pkg,")} >/dev/null; then echo KA_IDLE=1; else echo KA_IDLE=0; fi")
+        }
+        if (sdk >= SDK_APPOPS) {
+            appendLine("echo \"KA_APPOP=\$(cmd appops get ${RootCore.quote(pkg)} RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -m1 '^RUN_ANY_IN_BACKGROUND:')\"")
+        }
     }
 
     fun parseSnapshot(output: String): Snapshot {
@@ -75,17 +94,33 @@ object RootKeepAliveCore {
     /** One command that prints `KA_STEP name rc`, so a failing step can be named. */
     private fun step(name: String, cmd: String) = "$cmd >/dev/null 2>&1; echo \"KA_STEP $name \$?\"\n"
 
-    fun applyScript(sdk: Int, pkg: String): String {
+    /**
+     * Sets oom_score_adj to [value] on every process of [uid] except the app's own [appPid] (the
+     * activity manager owns that one). Reads `Uid:` from /proc/<pid>/status with the shell alone:
+     * Android 5's toolbox has no `stat` or `tr`.
+     */
+    fun oomScript(uid: Int, appPid: Int, value: Int): String =
+        "n=0; for d in /proc/[0-9]*; do [ \"\${d#/proc/}\" = $appPid ] && continue; u=; " +
+            "while read k v rest; do if [ \"\$k\" = Uid: ]; then u=\$v; break; fi; done < \$d/status 2>/dev/null; " +
+            "[ \"\$u\" = $uid ] || continue; echo $value > \$d/oom_score_adj 2>/dev/null && n=\$((n+1)); done; " +
+            "echo \"KA_OOM \$n\"; echo \"KA_STEP oom 0\"\n"
+
+    /** Parses the number of processes [oomScript] changed, or -1 when it did not report. */
+    fun oomCount(output: String): Int =
+        output.lines().firstNotNullOfOrNull { Regex("^KA_OOM (\\d+)$").find(it.trim())?.groupValues?.get(1)?.toIntOrNull() } ?: -1
+
+    fun applyScript(sdk: Int, pkg: String, uid: Int = -1, appPid: Int = -1): String {
         val p = RootCore.quote(pkg)
         return buildString {
+            if (usesOomScore(sdk) && uid >= 10000 && appPid > 0) append(oomScript(uid, appPid, OOM_PROTECT))
             if (hasPhantomLimit(sdk)) {
                 append(step("sync", "device_config set_sync_disabled_for_tests persistent"))
                 append(step("phantom", "device_config put activity_manager $PHANTOM_KEY $PHANTOM_MAX"))
                 append(step("monitor", "settings put global $MONITOR_KEY false"))
             }
-            append(step("idle", "dumpsys deviceidle whitelist ${RootCore.quote("+$pkg")}"))
-            append(step("appops", "cmd appops set $p RUN_ANY_IN_BACKGROUND allow"))
-            append(step("bucket", "am set-standby-bucket $p active"))
+            if (sdk >= SDK_DOZE) append(step("idle", "dumpsys deviceidle whitelist ${RootCore.quote("+$pkg")}"))
+            if (sdk >= SDK_APPOPS) append(step("appops", "cmd appops set $p RUN_ANY_IN_BACKGROUND allow"))
+            if (sdk >= SDK_BUCKET) append(step("bucket", "am set-standby-bucket $p active"))
         }
     }
 
@@ -98,16 +133,17 @@ object RootKeepAliveCore {
         step(name, if (prev == null) delete else "$put ${RootCore.quote(prev)}")
 
     /** Puts [s] back: values first (while syncing is still off), then the sync mode. */
-    fun revertScript(sdk: Int, pkg: String, s: Snapshot): String {
+    fun revertScript(sdk: Int, pkg: String, s: Snapshot, uid: Int = -1, appPid: Int = -1): String {
         val p = RootCore.quote(pkg)
         return buildString {
+            if (usesOomScore(sdk) && uid >= 10000 && appPid > 0) append(oomScript(uid, appPid, 0))
             if (hasPhantomLimit(sdk)) {
                 append(restoreKey("phantom", s.phantom, "device_config put activity_manager $PHANTOM_KEY", "device_config delete activity_manager $PHANTOM_KEY"))
                 append(restoreKey("monitor", s.monitor, "settings put global $MONITOR_KEY", "settings delete global $MONITOR_KEY"))
                 append(step("sync", "device_config set_sync_disabled_for_tests ${RootCore.quote(s.sync ?: "none")}"))
             }
-            if (s.addedToWhitelist) append(step("idle", "dumpsys deviceidle whitelist ${RootCore.quote("-$pkg")}"))
-            append(step("appops", "cmd appops set $p RUN_ANY_IN_BACKGROUND ${RootCore.quote(s.appOp ?: "default")}"))
+            if (s.addedToWhitelist && sdk >= SDK_DOZE) append(step("idle", "dumpsys deviceidle whitelist ${RootCore.quote("-$pkg")}"))
+            if (sdk >= SDK_APPOPS) append(step("appops", "cmd appops set $p RUN_ANY_IN_BACKGROUND ${RootCore.quote(s.appOp ?: "default")}"))
         }
     }
 
@@ -118,8 +154,8 @@ object RootKeepAliveCore {
             add("adb shell device_config put activity_manager $PHANTOM_KEY $PHANTOM_MAX")
             add("adb shell settings put global $MONITOR_KEY false")
         }
-        add("adb shell dumpsys deviceidle whitelist +$pkg")
-        add("adb shell cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow")
-        add("adb shell am set-standby-bucket $pkg active")
+        if (sdk >= SDK_DOZE) add("adb shell dumpsys deviceidle whitelist +$pkg")
+        if (sdk >= SDK_APPOPS) add("adb shell cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow")
+        if (sdk >= SDK_BUCKET) add("adb shell am set-standby-bucket $pkg active")
     }
 }

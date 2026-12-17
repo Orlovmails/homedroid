@@ -125,7 +125,9 @@ object BatteryGuardCore {
 
     /** The script that writes [action]'s value to [control]. Quoted for the root shell. */
     fun writeScript(control: ChargeControl, action: Action): String =
-        "printf '%s\\n' ${RootCore.quote(control.value(action))} > ${RootCore.quote(control.path)}"
+        // echo, not printf: Android 5's shell has no printf. The values are the fixed ones in [CHARGE_CONTROLS]
+        // (digits and spaces), so echo writes them unchanged.
+        "echo ${RootCore.quote(control.value(action))} > ${RootCore.quote(control.path)}"
 
     /** The script that prints which of the known control files exist on this phone, one per line. */
     fun detectScript(): String = CHARGE_CONTROLS.joinToString("\n") { "if [ -e ${RootCore.quote(it.path)} ]; then echo ${RootCore.quote(it.path)}; fi" }

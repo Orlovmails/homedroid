@@ -64,6 +64,14 @@ test('keep-alive shows the adb commands for the real package, as copyable text',
   assert.equal(copied[0][0].split('\n').length, 6);
 });
 
+test('keep-alive on Android 5 explains the oom score instead of adb commands', async () => {
+  const h = card(await page('keep-alive', {status: {package: 'dev.homedroid', phantom: false, sdk: 22, oomProtected: 9}}), 'keep-alive');
+  assert.ok(!h.includes('adb shell') && !h.includes('rtKaCopy'));
+  assert.ok(h.includes('oom_score_adj') && h.includes('Processes protected: 9'));
+  const m = card(await page('keep-alive', {status: {package: 'dev.homedroid', phantom: false, sdk: 23}}), 'keep-alive');
+  assert.ok(m.includes('whitelist +dev.homedroid') && !m.includes('appops') && !m.includes('standby'));
+});
+
 test('keep-alive is drawn in every language', async () => {
   for (const [lang, locale] of [['pt-BR', 'pt-BR'], ['ar', 'ar'], ['ru', 'ru']]) {
     const h = card(await page('keep-alive', {}, {language: lang}), 'keep-alive');
