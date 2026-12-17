@@ -66,7 +66,7 @@ object RootChroot : RootFeature {
         val su = RootCore.SU_PATHS.firstOrNull { File(it).exists() } ?: RootCore.SU_PATHS.first()
         return RootChrootCore.launchCommand(
             su, RootChrootCore.rootLauncherPath(ctx.packageName), name, alpine.root.path, workdir, aliasesFor(alpine.root), chrootBinds,
-            baseEnv.plus(env).map { (k, v) -> "$k=$v" } + argv,
+            baseEnv.plus(env).map { (k, v) -> "$k=$v" } + argv, RootToolsCore.binDir(ctx.packageName),
         )
     }
 

@@ -53,8 +53,22 @@ class Root private constructor(context: Context) {
         granted = ok
         grantDetail = if (ok) "" else id.outcome.detail.ifEmpty { "su answered: ${id.output.take(120)}" }
         if (!ok) { s.close(); shell = null; return null }
+        setupTools(s)
         shell = s
         return s
+    }
+
+    /**
+     * Links the bundled toybox's tools for root scripts (Android 5 and 6 lack most of them) and puts them on
+     * the session's PATH. Without the binary or when linking fails, scripts run with the system's tools alone.
+     */
+    private fun setupTools(s: RootShell) {
+        val toybox = File(ctx.applicationInfo.nativeLibraryDir ?: return, RootToolsCore.LIB)
+        if (!toybox.isFile) return
+        val dir = RootToolsCore.binDir(ctx.packageName)
+        val r = s.run(RootToolsCore.setupScript(toybox.path, dir, android.os.Build.VERSION.SDK_INT))
+        if (r.ok) s.prelude = RootToolsCore.pathPrefix(dir)
+        else Jobs.line("Root: tools: ${r.outcome.detail}")
     }
 
     /** Runs [script] as root on the worker and waits for it. Returns a no-root result when root is off or refused. */

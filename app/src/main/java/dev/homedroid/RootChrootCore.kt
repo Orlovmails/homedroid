@@ -125,9 +125,12 @@ object RootChrootCore {
         aliases: List<String>,
         binds: List<Bind>,
         envAndArgv: List<String>,
+        toolsDir: String? = null,
     ): List<String> {
         val q = RootCore::quote
-        val prefix = "exec unshare -m /system/bin/sh ${q(launcher)} ${q(name)}"
+        // [toolsDir] ([RootToolsCore.binDir]) supplies `unshare` on Android 5 and 6, whose toolbox has none.
+        val path = toolsDir?.let { RootToolsCore.pathPrefix(it).trimEnd('\n') + "; " }.orEmpty()
+        val prefix = "${path}exec unshare -m /system/bin/sh ${q(launcher)} ${q(name)}"
         val suffix = buildList {
             add(q(rootfs)); add(q(workdir))
             for (a in aliases) { add("-a"); add(q(a)) }

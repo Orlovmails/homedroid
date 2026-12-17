@@ -21,8 +21,10 @@
 #
 # Exit status 111: the setup failed (the app counts these and falls back to proot). 112: no WORKDIR.
 
-PATH=/system/bin:/system/xbin:/vendor/bin:$PATH
 RUN=${0%/*}
+# Root's links to the app's toybox (RootToolsCore.binDir): Android 5 and 6 lack unshare, chroot, stat
+# and readlink -f. The folder sits beside this launcher's own root-owned one: ROOT_HOME/PKG-bin.
+PATH=${RUN%/run/chroot}-bin:/system/bin:/system/xbin:/vendor/bin:$PATH
 
 ns_of() { stat -L -c %i "/proc/$1/ns/mnt" 2>/dev/null; }
 
@@ -33,7 +35,7 @@ kill_ns() {
         p=${p#/proc/}
         echo "${p%%/*}"
     done)
-    [ -n "$pids" ] && /system/bin/toybox kill -"$2" $pids 2>/dev/null
+    [ -n "$pids" ] && toybox kill -"$2" $pids 2>/dev/null
     return 0
 }
 

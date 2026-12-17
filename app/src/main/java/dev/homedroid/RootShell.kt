@@ -25,6 +25,9 @@ class RootShell(private val argv: List<String>) {
     private var lines: LinkedBlockingQueue<Any>? = null
     private val random = java.security.SecureRandom()
 
+    /** Put in front of every script, such as [RootToolsCore.pathPrefix]. */
+    @Volatile var prelude: String = ""
+
     private object Eof
 
     /** Whether the session is running. */
@@ -60,7 +63,7 @@ class RootShell(private val argv: List<String>) {
         val marker = RootCore.marker(random.nextLong())
         val queue = lines!!
         try {
-            writer!!.apply { write(RootCore.wrap(script, marker)); flush() }
+            writer!!.apply { write(RootCore.wrap(prelude + script, marker)); flush() }
         } catch (_: Exception) {
             close(); return Result(RootCore.NO_SHELL_CODE, "")
         }
