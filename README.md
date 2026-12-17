@@ -305,7 +305,7 @@ each module card, and the phone app on each app.
 | Immich | 0.8–1.5 GB | high | Thumbnails and video conversion after uploads use every core, then it settles. Face and object recognition stay off. |
 | AdGuard Home | 40–100 MB | low | Bigger blocklists use more memory. |
 | Eclipse Mosquitto | 5–15 MB (estimate) | low | Depends on connected devices and queued messages. |
-| WireGuard (wireproxy) | 15–40 MB (estimate) | medium | Encrypts traffic in software, so large transfers keep a core busy. |
+| WireGuard (wireproxy) | 7–30 MB | medium | About 7 MB idle and up to about 30 MB during a transfer, measured on Android 5.1. Encrypts traffic in software, so large transfers keep a core busy. |
 | Mail (Stalwart) | 80–200 MB | low | Spam checks add a little for each message. |
 | Syncthing | 40–150 MB | medium | Grows with the number of files it keeps in sync. Scanning and hashing new or changed files keeps a core busy for a while. |
 | Vaultwarden | 30–90 MB | low | About 32 MB idle; rises briefly during Argon2 logins or vault sync. |
