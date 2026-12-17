@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.DownloadManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.view.View
@@ -80,16 +81,26 @@ class DashboardActivity : MobileActivity() {
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
             webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    val url = request.url.toString()
-                    if (PhoneSettings.isPanelUrl(url, port)) return false
-                    if (request.isForMainFrame && request.url.scheme in setOf("http", "https")) {
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
-                    }
-                    return true
-                }
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                    overrideUrl(request.url, request.isForMainFrame)
+                // Android 5 and 6 call only these older overloads, always for the main frame (homedroid5.1 port).
+                @Deprecated("Called instead of the WebResourceRequest overload below API 24")
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
+                    overrideUrl(Uri.parse(url), true)
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) showError("The control panel is unavailable. Start the server or retry the connection.")
+                }
+                @Deprecated("Called instead of the WebResourceRequest overload below API 23")
+                override fun onReceivedError(view: WebView, errorCode: Int, description: String?, failingUrl: String?) {
+                    if (Build.VERSION.SDK_INT < 23) showError("The control panel is unavailable. Start the server or retry the connection.")
+                }
+                /** Panel pages stay in the WebView; other web links open in the browser. */
+                private fun overrideUrl(uri: Uri, mainFrame: Boolean): Boolean {
+                    if (PhoneSettings.isPanelUrl(uri.toString(), port)) return false
+                    if (mainFrame && uri.scheme in setOf("http", "https")) {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    }
+                    return true
                 }
             }
             webChromeClient = object : WebChromeClient() {

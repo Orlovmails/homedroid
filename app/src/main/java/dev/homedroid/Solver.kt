@@ -181,10 +181,17 @@ class Solver(private val ctx: Context, private val cfg: Config) {
         web.webViewClient = object : WebViewClient() {
             // Redirects may only lead to public web addresses.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = SolverCore.checkUrl(request.url.toString()) != null
+            // Android 5 and 6 call only this older overload; without it the check above never runs (homedroid5.1 port).
+            @Deprecated("Called instead of the WebResourceRequest overload below API 24")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String) = SolverCore.checkUrl(url) != null
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) { loaded = false }
             override fun onPageFinished(view: WebView, url: String?) { loaded = true }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) loadError = if (android.os.Build.VERSION.SDK_INT >= 23) error.description?.toString() else "load error"
+            }
+            @Deprecated("Called instead of the WebResourceRequest overload below API 23")
+            override fun onReceivedError(view: WebView, errorCode: Int, description: String?, failingUrl: String?) {
+                if (android.os.Build.VERSION.SDK_INT < 23) loadError = description ?: "load error"
             }
         }
 
