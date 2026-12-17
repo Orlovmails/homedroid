@@ -26,7 +26,8 @@ import java.net.URL
  * Android 12 and later once Homedroid itself installed the version being replaced.
  */
 object Updater {
-    private const val REPO = "sudiptacmd/homedroid"
+    // homedroid5.1 port: releases of the Android 5.1 port, not upstream's (those need Android 8).
+    private const val REPO = "Orlovmails/homedroid-android-5.1"
     private const val CHANNEL = "updates"
     private const val NOTIFICATION_ID = 2
     private const val CHECK_EVERY_MS = 6 * 3600_000L

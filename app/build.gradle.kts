@@ -44,8 +44,10 @@ android {
         minSdk = 22 // homedroid5.1 port: Android 5.1 (upstream: 26)
         targetSdk = 36
         // Reserve ten Android version codes per release (2.0.1 = 20010, 0.9.9 = 9090).
-        versionCode = 20010
-        versionName = "2.0.1"
+        // homedroid5.1 port: upstream version + "-a5.1", then "-a5.1-r2", "-r3" for port-only
+        // releases on the same upstream version; each takes the next of its ten codes (r1 = 20011).
+        versionCode = 20011
+        versionName = "2.0.1-a5.1"
         testInstrumentationRunner = "dev.homedroid.CameraHardwareTest"
     }
 

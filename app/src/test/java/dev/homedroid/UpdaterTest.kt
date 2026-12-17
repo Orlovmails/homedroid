@@ -29,4 +29,19 @@ class UpdaterTest {
         assertFalse(Updater.newer("0.9.3-beta", "0.9.3-beta"))
         assertTrue(Updater.newer("0.9.10-beta", "0.9.9-beta"))
     }
+
+    @Test fun portReleasesCompareByUpstreamVersionThenPortRevision() {
+        assertTrue(Updater.newer("2.0.1-a5.1-r2", "2.0.1-a5.1"))
+        assertTrue(Updater.newer("2.0.1-a5.1-r10", "2.0.1-a5.1-r9"))
+        assertFalse(Updater.newer("2.0.1-a5.1", "2.0.1-a5.1-r2"))
+        assertFalse(Updater.newer("2.0.1-a5.1", "2.0.1-a5.1"))
+        assertTrue(Updater.newer("2.0.2-a5.1", "2.0.1-a5.1-r3"))
+        assertFalse(Updater.newer("2.0.1-a5.1-r3", "2.0.2-a5.1"))
+        assertEquals(1, UpdaterCore.portRevision("2.0.1-a5.1"))
+        assertEquals(4, UpdaterCore.portRevision("2.0.1-a5.1-r4"))
+        assertNull(UpdaterCore.portRevision("2.0.1"))
+        assertNull(UpdaterCore.portRevision("2.0.1-beta"))
+        val list = JSONArray().put(release("v2.0.1-a5.1")).put(release("v2.0.1-a5.1-r2")).put(release("v2.0.1-a5.1-r3", draft = true))
+        assertEquals("v2.0.1-a5.1-r2", Updater.newest(list)?.getString("tag_name"))
+    }
 }

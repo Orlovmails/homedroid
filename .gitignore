@@ -20,3 +20,6 @@ site/media/homedroid-walkthrough.mp4
 
 # Local agent worktrees and settings
 .claude/
+
+# Release APKs made by tools/release-a5.ps1
+/dist/

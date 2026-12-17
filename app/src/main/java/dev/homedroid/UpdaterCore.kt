@@ -110,8 +110,15 @@ object UpdaterCore {
             val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
             if (d != 0) return d > 0
         }
+        val (ra, rb) = portRevision(a) to portRevision(b)
+        if (ra != null && rb != null) return ra > rb
         return '-' in b && '-' !in a
     }
+
+    private val PORT = Regex("-a5\\.1(?:-r([1-9][0-9]*))?$")
+
+    /** homedroid5.1 port: 1 for "2.0.1-a5.1", N for "2.0.1-a5.1-rN", null for other versions. */
+    fun portRevision(v: String): Int? = PORT.find(v)?.let { it.groupValues[1].toIntOrNull() ?: 1 }
 
     private val LINE = Regex("([0-9a-fA-F]{64}) [ *]?([^/\\\\ ][^/\\\\]*)")
 }

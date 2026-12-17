@@ -8,7 +8,7 @@ class AppsTest {
     @Test fun parsesRealCatalogWithValidUpdateSpecs() {
         val file = listOf(File("src/main/assets/apps.json"), File("app/src/main/assets/apps.json")).first(File::isFile)
         val catalog = Apps.parse(file.readText())
-        assertEquals(25, catalog.size)
+        assertEquals(26, catalog.size)
 
         val byId = catalog.associateBy { it.id }
         assertEquals("apk", byId.getValue("jellyfin").update.kind)
@@ -35,6 +35,13 @@ class AppsTest {
         val edges = catalog.associate { it.id to it.after }
         assertTrue(edges.values.flatten().all { it in ids })
         assertNull(StartOrderCore.findCycle(edges))
+
+        val wireguard = byId.getValue("wireguard")
+        assertEquals(8828, wireguard.port)
+        assertFalse(wireguard.openable)
+        assertEquals("stamp", wireguard.update.kind)
+        assertEquals(listOf("arm64", "arm", "amd64"), wireguard.arches)
+        assertEquals("/srv/wireguard", wireguard.storagePath)
 
         val minecraft = byId.getValue("minecraft")
         assertEquals(25565, minecraft.port)

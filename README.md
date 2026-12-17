@@ -5,17 +5,173 @@
   </picture>
 </p>
 
-# Homedroid: turn an old Android phone into a home server
+# Homedroid for Android 5.1
 
-[![Release](https://img.shields.io/github/v/release/sudiptacmd/homedroid?include_prereleases&label=release&color=2ea043)](https://github.com/sudiptacmd/homedroid/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/sudiptacmd/homedroid/build.yml?branch=main)](https://github.com/sudiptacmd/homedroid/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Orlovmails/homedroid-android-5.1?include_prereleases&label=release&color=2ea043)](https://github.com/Orlovmails/homedroid-android-5.1/releases)
+![Android 5.1+](https://img.shields.io/badge/Android-5.1%2B-3ddc84)
+![Unofficial port](https://img.shields.io/badge/port-unofficial-f0ad4e)
 [![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3ddc84)](LICENSE)
-![Android 8+](https://img.shields.io/badge/Android-8%2B-3ddc84)
-![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
+![No root](https://img.shields.io/badge/root-optional-00e5ff)
 
-**[English](README.md) | [العربية](README.ar.md) | [繁體中文（台灣）](README.zh-TW.md)**
+> [!IMPORTANT]
+> **This is an unofficial port** of [Homedroid](https://github.com/sudiptacmd/homedroid) by
+> Sudipta Goswami to Android 5.1 (API 22). The original app needs Android 8 or newer.
+> Please report problems with this port in **[this repository's issues](https://github.com/Orlovmails/homedroid-android-5.1/issues)**,
+> not to the original author.
 
-**[Website](https://homedroid.seltiv.com/) · [Video guides](https://homedroid.seltiv.com/guides/) · [Download 1.3.0](https://github.com/sudiptacmd/homedroid/releases/tag/v1.3.0) · [Desktop companion](#homedroid-desktop) · [Send feedback](https://github.com/sudiptacmd/homedroid/issues/new/choose)**
+Millions of phones from 2015 and 2016 still run Android 5.1: they have a quad-core CPU, 2 GB of
+RAM, Wi-Fi and a microSD slot, and the original Homedroid refuses to install on them. This port
+brings the same home server to those phones: SSH and SFTP, web hosting, Tailscale, a web
+dashboard, Alpine Linux apps such as Syncthing, and WireGuard. Install one APK, start the server,
+open the dashboard. **No root or Termux needed**; root unlocks a few extras.
+
+<p align="center">
+  <img src="docs/screenshots/android5-apps-wireguard.png" width="300" alt="Homedroid on a Lenovo P1ma40 with Android 5.1: the Apps screen with the WireGuard module running">
+</p>
+
+*Screenshot from a real Lenovo P1ma40 (MediaTek MT6735M, 2 GB RAM, Android 5.1, Russian locale).*
+
+## What works on Android 5.1
+
+Checked on a real phone, a Lenovo P1ma40 (MT6735M, 64-bit, kernel 3.10):
+
+| Feature | Status on Android 5.1 |
+|---|---|
+| Install and run the app, start and stop the server | ✅ Works |
+| Web dashboard on port 8800, phone app screens | ✅ Works |
+| SSH and SFTP (port 8022) | ✅ Works |
+| Web hosting with Caddy | ✅ Works |
+| Tailscale (userspace, next to other VPNs), including the login page | ✅ Works |
+| Alpine Linux 3.25 and installing apps from the library | ✅ Works |
+| Syncthing | ✅ Works |
+| **WireGuard (wireproxy)**, new in this port | ✅ Works |
+| microSD card in Files, on MediaTek firmwares that hide it | ✅ Works |
+| HTTPS downloads from sites with modern certificates (Let's Encrypt) | ✅ Works |
+| Root: keep-alive, battery guard charging control, USB disks, chroot | ✅ Works (needs root) |
+| 32-bit phones (armeabi-v7a) | ✅ Daemons and proot run in 32-bit mode |
+| Other library apps (Jellyfin, AdGuard Home, Vaultwarden, n8n and more) | ⚠️ Should work, not checked yet; heavy apps need RAM a 2 GB phone may not have |
+| Camera, Wi-Fi repeater, MacroPads, Dock, Desktop companion, cluster, mail | ⚠️ Not checked yet |
+| Local AI (llama.cpp) | ❌ Needs Android 10 |
+
+If you try a feature marked ⚠️, please tell us in the issues whether it works on your phone.
+
+## What this port changes
+
+Everything below is needed only because Android 5.1 is old; on newer Android the app behaves like
+the original.
+
+- **Runs on Android 5.1.** The app targets API 22, with fallbacks for every newer Android API it
+  uses (notifications, foreground services, permissions, storage, fingerprint, WebView).
+- **Server daemons start and stop cleanly.** Android 5 has no `setsid`, and its process
+  handling left daemons hanging. The port bundles a small `setsid` that handles both.
+- **Modern HTTPS works.** Android 5 does not trust Let's Encrypt's current root, so app and
+  package downloads failed. The port bundles Mozilla's root certificates and uses them as well
+  as the system's.
+- **A built-in browser** opens sites the old system browser rejects, such as the Tailscale login
+  page. It checks every certificate against the bundled roots and never ignores real certificate
+  errors.
+- **microSD cards appear** on MediaTek firmwares that hide them from apps, and the whole card is
+  writable on rooted phones.
+- **Root tools for Android 5.** The old system shell lacks `head`, `stat`, `find`, `chroot`,
+  `nsenter` and more, so the port bundles a small [toybox](https://landley.net/toybox/) with just
+  those commands. USB disks, chroot, keep-alive and battery guard then work as on newer Android.
+- **WireGuard module.** Joins a WireGuard network without root or a VPN slot, using
+  [wireproxy](https://github.com/whyvl/wireproxy). See [WireGuard](#wireguard-wireproxy) below.
+- **Updates come from this port.** The in-app updater checks this repository's releases, not the
+  original's (those need Android 8).
+
+## Download
+
+Get the APK from the **[latest release](https://github.com/Orlovmails/homedroid-android-5.1/releases/latest)**:
+
+| Phone | APK |
+|---|---|
+| Most phones from 2015 on, 64-bit ARM | `homedroid-<version>-arm64-v8a.apk` |
+| Older 32-bit ARM phones | `homedroid-<version>-armeabi-v7a.apk` |
+| Not sure; larger download | `homedroid-<version>-universal.apk` |
+
+Each release lists the SHA-256 of every APK in `SHA256SUMS`. Releases are signed with the port's
+own key, so they install over earlier port releases and keep your apps and data. They do not
+install over the original Homedroid or over a build you made yourself: uninstall those first.
+
+Port versions are the original version plus `-a5.1`, such as `2.0.1-a5.1`; fixes on the same
+original version are `2.0.1-a5.1-r2`, `-r3` and so on.
+
+## Getting started on Android 5.1
+
+1. Allow **Unknown sources** (Settings → Security), open the APK and install it.
+2. Open Homedroid and tap **Start server**. The dashboard address, such as
+   `http://192.168.1.20:8800`, is on the first screen; **Password** shows the login.
+3. Keep the phone on its charger with Wi-Fi on. Android 5 has no doze, but some firmwares close
+   background apps: exclude Homedroid in your firmware's battery or "protected apps" settings. On a
+   rooted phone, turn on **Keep modules alive** under the root features ([root guide](docs/guides/root.md)).
+4. Open the dashboard from a browser on your network and install the apps you want from
+   **Apps** (on the phone) or **Modules** (in the dashboard).
+5. For Tailscale, tap **Log in to Tailscale**: the login page opens in Homedroid's own browser.
+6. If your microSD card is listed only as **SD card (read only)**, create the app's folder on it
+   once with `adb shell mkdir -p /storage/<card>/Android/data/dev.homedroid/files` (on a rooted
+   phone the whole card is writable instead).
+
+## WireGuard (wireproxy)
+
+Join this phone to your own WireGuard server, router or VPN provider without root:
+
+1. Install **WireGuard (wireproxy)** from Apps. It creates a key pair for the phone and a
+   `wireproxy.conf` in the **WireGuard** folder under **Files** in the dashboard, with the phone's
+   public key and examples.
+2. Paste the config your server or provider gave you, or fill in `Address` and a `[Peer]` section
+   (`PublicKey`, `Endpoint`, `AllowedIPs`, `PersistentKeepalive = 25`). On your server, add the
+   phone's public key as a peer.
+3. Add a `[TCPServerTunnel]` section for each phone service peers should reach (for example the
+   dashboard on 8800 and SSH on 8022), and a `[Socks5]` section if apps on the phone should use
+   the tunnel.
+4. Upload the file and turn the module on. It starts once the config has a `[Peer]`.
+
+It does not route the whole phone's traffic, and peers reach only TCP services. Measured on the
+test phone: about 7 MB of RAM idle, about 27 MB during a transfer.
+
+## Security on Android 5.1
+
+> [!WARNING]
+> Android 5 has no hardware-backed key storage for apps, so this port keeps the dashboard
+> password, AI provider keys and service tokens (Tailscale, Cloudflare, MCP) **unencrypted** in the app's private storage. Other apps
+> cannot read it, but anyone with root on the phone can. Do not root a phone that others can
+> reach, and keep the dashboard on your own network or behind Tailscale or WireGuard.
+
+Android 5.1 also stopped getting security updates years ago. Use the phone only as a server on a
+network you trust, not for your personal accounts.
+
+## Known limitations
+
+- Local AI needs Android 10 and is not available.
+- Phones with 2 GB of RAM run a handful of light apps well; Immich, Home Assistant or Jellyfin
+  transcoding may not fit.
+- The system browser on Android 5 cannot open many modern sites; links from the dashboard open
+  in Homedroid's built-in browser instead.
+- The guides, video guides and website of the original project describe Android 8 and newer.
+
+## For developers
+
+How the port was made, how to build it (Windows and WSL), how to debug on a phone and how to make
+a release: see **[RUNBOOK.md](RUNBOOK.md)**. Releases are built with
+[`tools/release-a5.ps1`](tools/release-a5.ps1). The `main` branch follows the original project;
+the port lives on `android-5.1`.
+
+## Credits and license
+
+Homedroid is built by **Sudipta Goswami** and contributors; this Android 5.1 port is maintained by
+[Orlovmails](https://github.com/Orlovmails). Both are free software under the
+[GNU General Public License v3.0](LICENSE). Bundled components keep their own licenses; see
+[THIRD_PARTY.md](THIRD_PARTY.md).
+
+---
+
+# Original Homedroid documentation
+
+> [!NOTE]
+> Everything below is the original project's README. It describes Homedroid on **Android 8 and
+> newer**; where it differs, the sections above about Android 5.1 apply. Download links below
+> point at the original project's releases, which do not install on Android 5.1.
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Homedroid turns an old Android phone into a self-hosted home server**:

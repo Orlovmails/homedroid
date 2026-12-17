@@ -276,7 +276,8 @@ class LlamaRuntime(context: Context) {
 
     companion object {
         private val refreshing = java.util.concurrent.atomic.AtomicBoolean(false)
-        private const val REPO = "sudiptacmd/homedroid"
+        // homedroid5.1 port: this port's releases (the runtime needs Android 10, see MIN_SDK).
+        private const val REPO = "Orlovmails/homedroid-android-5.1"
 
         /**
          * argv that runs [program] from [dir] through the system linker, with the runtime's
