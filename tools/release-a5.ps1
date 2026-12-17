@@ -47,9 +47,11 @@ foreach ($abi in $abis + 'universal') {
 }
 Push-Location dist
 try {
-    Get-ChildItem *.apk | Sort-Object Name | ForEach-Object {
+    # LF line ends, so sha256sum -c on Linux and macOS reads the names without a trailing CR.
+    $lines = Get-ChildItem *.apk | Sort-Object Name | ForEach-Object {
         "$((Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
-    } | Set-Content -Encoding ascii SHA256SUMS
+    }
+    [IO.File]::WriteAllText((Join-Path (Get-Location) 'SHA256SUMS'), (($lines -join "`n") + "`n"))
 } finally { Pop-Location }
 Get-ChildItem dist | Format-Table Name, Length
 Write-Host "Upload with: gh release create $tag dist/* --title 'Homedroid $version' --notes-file <notes.md>"
