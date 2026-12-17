@@ -109,7 +109,8 @@ ANS
     # Passed via the environment: the makefile appends its own flags with +=.
     export PROOT_UNBUNDLE_LOADER=/nonexistent # loaders come from PROOT_LOADER at runtime
     export CPPFLAGS="-I$prefix/include -DARG_MAX=131072 -DVERSION=\\\"$PROOT_VERSION\\\""
-    export LDFLAGS="-L$prefix/lib"
+    # A SysV hash beside the GNU one lets elf-clean.py drop the GNU one (see below).
+    export LDFLAGS="-L$prefix/lib -Wl,--hash-style=both"
     if ((API < 24)); then
       # bionic gained getifaddrs/if_nameindex in API 24; the network patches above need them.
       "$cc" -O2 -c "$here/compat/ifaddrs_compat.c" -o "$prefix/lib/ifaddrs_compat.o"
@@ -125,8 +126,14 @@ ANS
     cp loader/loader "$out/$abi/libproot-loader.so"
     if [[ -f loader/loader-m32 ]]; then cp loader/loader-m32 "$out/$abi/libproot-loader32.so"; fi
     # Android 5 and 6 have no /system/bin/setsid; Setsid.kt falls back to this one.
-    "$cc" -O2 -Wall -Wl,-z,max-page-size=16384 -o "$out/$abi/libsetsid.so" "$here/compat/setsid.c"
+    "$cc" -O2 -Wall -Wl,-z,max-page-size=16384 -Wl,--hash-style=both -o "$out/$abi/libsetsid.so" "$here/compat/setsid.c"
     "$tc/llvm-strip" "$out/$abi/libsetsid.so"
+    # The Android 5 and 6 linker warns on stderr about GNU_HASH, symbol versions and the PIE flag on
+    # every run; that lands in the job log and in what callers read. The loaders are static: no dynamic section.
+    if ((API < 23)); then
+      chmod u+w "$out/$abi/libproot.so" "$out/$abi/libsetsid.so"
+      python3 "$here/elf-clean.py" "$out/$abi/libproot.so" "$out/$abi/libsetsid.so"
+    fi
   )
 done
 ls -l "$out"/*/libproot*
