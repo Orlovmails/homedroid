@@ -3,3 +3,6 @@
 # Patches and shell scripts are applied and run on Linux, also from Windows checkouts.
 *.patch text eol=lf
 *.sh text eol=lf
+# Sourced or read line by line by the native build scripts (homedroid5.1 port: a CRLF checkout broke them).
+native/*.env text eol=lf
+native/*.txt text eol=lf

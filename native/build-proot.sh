@@ -124,6 +124,9 @@ ANS
     "$tc/llvm-strip" proot -o "$out/$abi/libproot.so"
     cp loader/loader "$out/$abi/libproot-loader.so"
     if [[ -f loader/loader-m32 ]]; then cp loader/loader-m32 "$out/$abi/libproot-loader32.so"; fi
+    # Android 5 and 6 have no /system/bin/setsid; Setsid.kt falls back to this one.
+    "$cc" -O2 -Wall -Wl,-z,max-page-size=16384 -o "$out/$abi/libsetsid.so" "$here/compat/setsid.c"
+    "$tc/llvm-strip" "$out/$abi/libsetsid.so"
   )
 done
 ls -l "$out"/*/libproot*

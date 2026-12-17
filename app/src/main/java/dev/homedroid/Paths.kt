@@ -13,7 +13,7 @@ import java.io.File
  * they are usable from SSH shells.
  */
 class Paths(ctx: Context) {
-    val libDir = File(ctx.applicationInfo.nativeLibraryDir)
+    val libDir = File(ctx.applicationInfo.nativeLibraryDir).also { Setsid.libDir = it }
     val root: File = ctx.filesDir
     val bin = File(root, "bin")
     val etc = File(root, "etc")

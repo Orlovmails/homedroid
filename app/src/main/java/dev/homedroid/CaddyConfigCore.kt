@@ -20,8 +20,9 @@ object CaddyConfigCore {
     fun env(socketPath: String) = mapOf("CADDY_ADMIN" to adminAddress(socketPath))
 
     /** Shell prologue run before `caddy run`: private socket dir, and no stale socket from a crash. */
+    // ${1%/*} rather than dirname(1): Android 5 and 6 toolbox has no dirname (homedroid5.1 port).
     const val PREPARE_SOCKET =
-        "d=\"\$(dirname \"\$1\")\"; mkdir -p \"\$d\" && chmod 700 \"\$d\" && rm -f \"\$1\" || exit 1; shift; exec \"\$@\""
+        "d=\"\${1%/*}\"; mkdir -p \"\$d\" && chmod 700 \"\$d\" && rm -f \"\$1\" || exit 1; shift; exec \"\$@\""
 
     /** [caddy] wrapped so the socket directory exists and no stale socket is left behind. */
     fun launch(socketPath: String, caddy: List<String>) =

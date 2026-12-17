@@ -303,7 +303,13 @@ class Supervisor internal constructor(
             false
         }
 
-        private fun pidOf(p: Process) = PID.find(p.toString())?.groupValues?.get(1)?.toInt() ?: 0
+        // Android 5/6 (libcore ProcessManager) print "Process[id=123]" instead; read its pid field.
+        private fun pidOf(p: Process) = PID.find(p.toString())?.groupValues?.get(1)?.toInt()
+            ?: try {
+                p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p)
+            } catch (_: Exception) {
+                0
+            }
 
         private const val MIN_BACKOFF_MS = 1_000L
         private const val MAX_BACKOFF_MS = 60_000L

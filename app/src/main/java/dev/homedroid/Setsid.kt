@@ -15,7 +15,18 @@ import java.io.File
  * [groupOf] looks it up in /proc.
  */
 object Setsid {
-    private const val BIN = "/system/bin/setsid"
+    private const val SYSTEM_BIN = "/system/bin/setsid"
+
+    /**
+     * The app's native library dir, set by [Paths]. Android 5 and 6 have no /system/bin/setsid,
+     * so the bundled libsetsid.so there is used instead (homedroid5.1 port).
+     */
+    @Volatile
+    var libDir: File? = null
+
+    private val BIN: String
+        get() = if (File(SYSTEM_BIN).exists()) SYSTEM_BIN
+        else libDir?.let { File(it, "libsetsid.so") }?.takeIf { it.exists() }?.path ?: SYSTEM_BIN
 
     /** argv prefix to put in front of a command. */
     val prefix: List<String> by lazy { if (supportsWait()) listOf(BIN, "-w") else listOf(BIN) }
