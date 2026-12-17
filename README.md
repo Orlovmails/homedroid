@@ -150,13 +150,6 @@ network you trust, not for your personal accounts.
   in Homedroid's built-in browser instead.
 - The guides, video guides and website of the original project describe Android 8 and newer.
 
-## For developers
-
-How the port was made, how to build it (Windows and WSL), how to debug on a phone and how to make
-a release: see **[RUNBOOK.md](RUNBOOK.md)**. Releases are built with
-[`tools/release-a5.ps1`](tools/release-a5.ps1). The `main` branch follows the original project;
-the port lives on `android-5.1`.
-
 ## Credits and license
 
 Homedroid is built by **Sudipta Goswami** and contributors; this Android 5.1 port is maintained by

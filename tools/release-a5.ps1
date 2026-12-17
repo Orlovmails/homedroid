@@ -3,7 +3,7 @@
 #   tools/release-a5.ps1
 #
 # Needs a release key (keystore.properties, or the HOMEDROID_KEYSTORE* variables) and the
-# native binaries in app/src/main/jniLibs (built in WSL, see RUNBOOK.md). It refuses to build
+# native binaries in app/src/main/jniLibs (native/build-all.sh, built in WSL). It refuses to build
 # with the debug key, from a working tree with uncommitted changes, or when the tag
 # v<versionName> is missing or points at another commit.
 $ErrorActionPreference = 'Stop'

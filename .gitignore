@@ -23,3 +23,6 @@ site/media/homedroid-walkthrough.mp4
 
 # Release APKs made by tools/release-a5.ps1
 /dist/
+
+# Local maintainer notes, kept out of the repository
+/RUNBOOK.md
