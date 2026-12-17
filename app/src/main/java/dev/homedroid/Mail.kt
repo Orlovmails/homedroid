@@ -247,9 +247,14 @@ class Mail(private val cfg: Config, private val apps: Apps, private val alpine: 
             // Only the certificate is read; nothing is sent over this connection.
             val cert = (ctx.socketFactory.createSocket("127.0.0.1", MailCore.Ports.IMAPS) as SSLSocket).use { sock ->
                 sock.soTimeout = 4000
-                val params = sock.sslParameters
-                params.serverNames = listOf(javax.net.ssl.SNIHostName(s.hostname))
-                sock.sslParameters = params
+                if (android.os.Build.VERSION.SDK_INT >= 24) {
+                    val params = sock.sslParameters
+                    params.serverNames = listOf(javax.net.ssl.SNIHostName(s.hostname))
+                    sock.sslParameters = params
+                } else {
+                    // Android 5-6: Conscrypt's own hook for SNI (no SSLParameters.setServerNames).
+                    runCatching { sock.javaClass.getMethod("setHostname", String::class.java).invoke(sock, s.hostname) }
+                }
                 sock.startHandshake()
                 sock.session.peerCertificates.first() as X509Certificate
             }

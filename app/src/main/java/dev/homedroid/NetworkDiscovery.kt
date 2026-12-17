@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 /** A bounded, on-demand survey. Silence never establishes that a device is offline. */
 class NetworkDiscovery(private val ctx: Context) {
     private val main = Handler(Looper.getMainLooper())
-    private val nsd = ctx.getSystemService(NsdManager::class.java)
+    private val nsd = ctx.systemService(NsdManager::class.java)
     private val devices = linkedMapOf<String, Found>()
     private var current: Scan? = null
     private val reverse = ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS, ArrayBlockingQueue(16),
@@ -39,9 +39,9 @@ class NetworkDiscovery(private val ctx: Context) {
 
     @Synchronized fun scan() {
         check(current?.active != true) { "Discovery is already running" }
-        val cm = ctx.getSystemService(ConnectivityManager::class.java)
+        val cm = ctx.systemService(ConnectivityManager::class.java)
         val network = cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
-            ?: cm.activeNetwork
+            ?: cm.activeNetworkCompat()
         val lp = network?.let(cm::getLinkProperties)
         val address = lp?.linkAddresses?.firstOrNull { it.address is Inet4Address && !it.address.isLoopbackAddress }
         require(address != null) { "No local IPv4 network is available" }
@@ -112,7 +112,7 @@ class NetworkDiscovery(private val ctx: Context) {
         fun browse() {
             if (!active) return
             lock = runCatching {
-                ctx.applicationContext.getSystemService(WifiManager::class.java).createMulticastLock("homedroid:network")
+                ctx.applicationContext.systemService(WifiManager::class.java).createMulticastLock("homedroid:network")
                     .apply { setReferenceCounted(false); acquire() }
             }.getOrNull()
             ready.countDown()

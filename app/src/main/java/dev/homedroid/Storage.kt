@@ -35,10 +35,11 @@ object Storage {
      * fallback on devices that omit the public alias. Recomputed on each refresh.
      */
     fun volumes(ctx: Context): List<Volume> {
-        val sm = ctx.getSystemService(StorageManager::class.java)
+        val sm = ctx.systemService(StorageManager::class.java)
         val appDirs = ctx.getExternalFilesDirs(null).filterNotNull()
-        val systemVolumes = sm.storageVolumes
-        val declared = systemVolumes.mapNotNull { v ->
+        // Android 5-6 have no StorageVolume API: derive the volumes from the app's own external dirs.
+        val systemVolumes = if (Build.VERSION.SDK_INT >= 24) sm.storageVolumes else emptyList()
+        val declared = if (Build.VERSION.SDK_INT < 24) legacyVolumes(appDirs) else systemVolumes.mapNotNull { v ->
             if (!StorageCore.isUsableState(v.state)) return@mapNotNull null
             val root = when {
                 Build.VERSION.SDK_INT >= 30 -> v.directory
@@ -65,10 +66,27 @@ object Storage {
         return system + RootDisks.volumes(ctx)
     }
 
+    /**
+     * Volumes on Android 5-6 (homedroid5.1 port): each external files dir sits on one volume, at
+     * <root>/Android/data/<package>/files; the first is the primary (internal) storage.
+     */
+    private fun legacyVolumes(appDirs: List<File>): List<VolumeCandidate> = appDirs.mapIndexedNotNull { i, dir ->
+        if (!StorageCore.isUsableState(Environment.getExternalStorageState(dir))) return@mapIndexedNotNull null
+        val root = dir.path.substringBefore("/Android/data/", "").takeIf { it.isNotEmpty() }?.let(::File)
+            ?: return@mapIndexedNotNull null
+        val primary = i == 0
+        val removable = !primary && Environment.isExternalStorageRemovable(dir)
+        val desc = when {
+            primary -> "Internal storage"
+            root.name.contains("usb", ignoreCase = true) || root.name.contains("otg", ignoreCase = true) -> "USB storage"
+            else -> "SD card"
+        }
+        VolumeCandidate(root, desc, removable, primary, !primary && StorageCore.looksLikeUsb(desc))
+    }
+
     fun hasAccess(ctx: Context): Boolean =
         if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
-        else ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
-            PackageManager.PERMISSION_GRANTED
+        else ctx.hasPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
 
     fun requestAccess(activity: Activity) {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -79,7 +97,7 @@ object Storage {
                 )
             )
         } else {
-            activity.requestPermissions(
+            activity.requestPermissionsCompat(
                 arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
                 REQUEST_CODE,
             )

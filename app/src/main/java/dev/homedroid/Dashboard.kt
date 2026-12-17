@@ -84,7 +84,7 @@ class Dashboard(private val ctx: Context) {
     }
 
     private fun shareNetworks(): List<Cidr> = runCatching {
-        val connectivity = ctx.getSystemService(ConnectivityManager::class.java)
+        val connectivity = ctx.systemService(ConnectivityManager::class.java)
         connectivity.allNetworks.flatMap { network ->
             val capabilities = connectivity.getNetworkCapabilities(network)
             if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true &&
@@ -783,7 +783,7 @@ class Dashboard(private val ctx: Context) {
 
     private fun lowRamPhone(): Boolean = lowRam ?: run {
         val memory = ActivityManager.MemoryInfo()
-        ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+        ctx.systemService(ActivityManager::class.java).getMemoryInfo(memory)
         MinecraftCore.isLowRamPhone(memory.totalMem / (1024L * 1024L)).also { lowRam = it }
     }
 
@@ -1257,7 +1257,7 @@ class Dashboard(private val ctx: Context) {
             return try {
                 val body = r.json()
                 val id = body.getString("id")
-                require(id in ctx.getSystemService(android.hardware.camera2.CameraManager::class.java).cameraIdList) { "Unknown camera" }
+                require(id in ctx.systemService(android.hardware.camera2.CameraManager::class.java).cameraIdList) { "Unknown camera" }
                 CameraPreferences(ctx).save(id, body)
                 Response.json(JSONObject().put("saved", true))
             } catch (e: Exception) { Response.error(400, e.message ?: "Invalid camera settings") }

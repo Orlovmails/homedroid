@@ -184,7 +184,7 @@ class Solver(private val ctx: Context, private val cfg: Config) {
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) { loaded = false }
             override fun onPageFinished(view: WebView, url: String?) { loaded = true }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) loadError = error.description?.toString()
+                if (request.isForMainFrame) loadError = if (android.os.Build.VERSION.SDK_INT >= 23) error.description?.toString() else "load error"
             }
         }
 

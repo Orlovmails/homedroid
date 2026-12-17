@@ -11,7 +11,7 @@ set -euo pipefail
 
 # Pinned versions (shared with prepare-go-sources.sh, which fetches and patches the sources).
 source "$(dirname "${BASH_SOURCE[0]}")/versions.env"
-API=26
+API="${API:-21}" # Android 5.0+ (homedroid5.1 port; upstream uses 26)
 
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$here/.work"

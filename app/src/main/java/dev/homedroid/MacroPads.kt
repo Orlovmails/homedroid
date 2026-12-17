@@ -7,7 +7,6 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.Executors
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 

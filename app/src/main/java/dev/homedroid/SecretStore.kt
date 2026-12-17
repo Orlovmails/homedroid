@@ -45,6 +45,8 @@ object SecretEnvelope {
 /** AES-256-GCM with a key that never leaves the AndroidKeyStore; usable without the user present. */
 class KeystoreSealer : SecretEnvelope.Sealer {
     private val key: SecretKey by lazy {
+        // AES keys in AndroidKeyStore arrived in Android 6; SecretStore then keeps values in plaintext.
+        if (android.os.Build.VERSION.SDK_INT < 23) throw UnsupportedOperationException("keystore AES needs Android 6.0")
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
             init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)

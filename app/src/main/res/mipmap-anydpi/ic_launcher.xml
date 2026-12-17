@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/launcher_bg" />
-    <foreground android:drawable="@drawable/ic_launcher_fg" />
-</adaptive-icon>
+<!-- Android 5-7 fallback for the adaptive icon in mipmap-anydpi-v26: the same layers, flattened. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launcher_bg" />
+    <item android:drawable="@drawable/ic_launcher_fg" />
+</layer-list>

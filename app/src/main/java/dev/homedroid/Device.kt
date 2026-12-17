@@ -32,7 +32,7 @@ class Device(ctx: Context) {
         batteryTempC = (b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10f
         charging = (b?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         val mem = ActivityManager.MemoryInfo()
-        ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(mem)
+        ctx.systemService(ActivityManager::class.java).getMemoryInfo(mem)
         ramFreeMb = mem.availMem shr 20
         ramTotalMb = mem.totalMem shr 20
         storageFreeMb = ctx.filesDir.freeSpace shr 20
@@ -45,8 +45,8 @@ class Device(ctx: Context) {
         /** An address for another device on the LAN, rather than the first up interface. */
         fun dashboardIpv4(ctx: Context): String? {
             val links = runCatching {
-                val connectivity = ctx.getSystemService(ConnectivityManager::class.java)
-                val active = connectivity.activeNetwork
+                val connectivity = ctx.systemService(ConnectivityManager::class.java)
+                val active = connectivity.activeNetworkCompat()
                 connectivity.allNetworks.mapNotNull { network ->
                     val capabilities = connectivity.getNetworkCapabilities(network) ?: return@mapNotNull null
                     if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||

@@ -13,7 +13,7 @@ PROOT_VERSION="${PROOT_VERSION:-5.1.107.95}"
 PROOT_SHA256="${PROOT_SHA256:-f76716a9531c25be6f0bf7eb21003f0ebec3f832085a7fc233c3f475e75e4bf5}"
 TALLOC_VERSION="${TALLOC_VERSION:-2.4.3}"
 TALLOC_SHA256="${TALLOC_SHA256:-dc46c40b9f46bb34dd97fe41f548b0e8b247b77a918576733c528e83abd854dd}"
-API=26
+API="${API:-21}" # Android 5.0+ (homedroid5.1 port; upstream uses 26)
 
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$here/.work"
@@ -91,7 +91,8 @@ Checking getconf large file support flags work: OK
 ANS
       CC="$cc" AR="$tc/llvm-ar" ./configure --prefix="$prefix" --disable-rpath --disable-python \
         --cross-compile --cross-answers=cross-answers.txt >/dev/null
-      make -j"$(nproc)" >/dev/null
+      # Only the library: replace's own tests need telldir/seekdir, absent before API 23.
+      PYTHONHASHSEED=1 ./buildtools/bin/waf build --targets=talloc -j"$(nproc)" >/dev/null
       mkdir -p "$prefix/lib" "$prefix/include"
       "$tc/llvm-ar" rcs "$prefix/lib/libtalloc.a" bin/default/talloc.c*.o
       cp talloc.h "$prefix/include/"
@@ -109,6 +110,14 @@ ANS
     export PROOT_UNBUNDLE_LOADER=/nonexistent # loaders come from PROOT_LOADER at runtime
     export CPPFLAGS="-I$prefix/include -DARG_MAX=131072 -DVERSION=\\\"$PROOT_VERSION\\\""
     export LDFLAGS="-L$prefix/lib"
+    if ((API < 24)); then
+      # bionic gained getifaddrs/if_nameindex in API 24; the network patches above need them.
+      "$cc" -O2 -c "$here/compat/ifaddrs_compat.c" -o "$prefix/lib/ifaddrs_compat.o"
+      "$tc/llvm-ar" rcs "$prefix/lib/libhdcompat.a" "$prefix/lib/ifaddrs_compat.o"
+      cp "$here/compat/ifaddrs_compat.h" "$prefix/include/"
+      sed -i 's|^#include <ifaddrs.h>.*|&\n#include "ifaddrs_compat.h"|' syscall/enter.c
+      LDFLAGS+=" -lhdcompat"
+    fi
     make -j"$(nproc)" CC="$cc" STRIP="$tc/llvm-strip" OBJCOPY="$tc/llvm-objcopy" OBJDUMP="$tc/llvm-objdump" \
       proot >/dev/null
     mkdir -p "$out/$abi"

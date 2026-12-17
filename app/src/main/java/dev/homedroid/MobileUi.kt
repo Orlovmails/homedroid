@@ -83,6 +83,8 @@ object AppLocale {
  */
 class MobileUi(val activity: Activity) {
     companion object {
+        /** Bar scrim for Android versions that only draw white bar icons (homedroid5.1 port). */
+        private const val SCRIM = 0x66000000
         fun dark(ctx: Context): Boolean = when (Config(ctx).appearance) {
             "light" -> false
             "dark", "oled" -> true
@@ -236,7 +238,7 @@ class MobileUi(val activity: Activity) {
         if (sensitive && Build.VERSION.SDK_INT >= 33) {
             clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
         }
-        activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+        activity.systemService(ClipboardManager::class.java).setPrimaryClip(clip)
         if (Build.VERSION.SDK_INT < 33) snackbar(activity.getString(R.string.common_copied, label), host = host)
     }
 
@@ -282,8 +284,10 @@ class MobileUi(val activity: Activity) {
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 (if (light) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         }
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = navColor
+        // Before Android 6 (status) and 8.1 (navigation) bar icons are always white: on a light
+        // theme a dark scrim keeps them readable.
+        window.statusBarColor = if (light && Build.VERSION.SDK_INT < 23) SCRIM else Color.TRANSPARENT
+        window.navigationBarColor = if (light && Build.VERSION.SDK_INT < 27) SCRIM else navColor
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
             window.isStatusBarContrastEnforced = false
@@ -327,7 +331,8 @@ class MobileUi(val activity: Activity) {
 
         // Give the fixed title bar a surface colour once content scrolls underneath it.
         var lastLift = -1f
-        scroll.setOnScrollChangeListener { _, _, y, _, _ ->
+        scroll.viewTreeObserver.addOnScrollChangedListener {
+            val y = scroll.scrollY
             val lift = (y / dpf(12f)).coerceIn(0f, 1f)
             if (lift != lastLift) {
                 lastLift = lift
@@ -578,7 +583,7 @@ class MobileUi(val activity: Activity) {
             contentDescription = description; isClickable = true; isFocusable = true
             role(this, "android.widget.Button")
             setOnClickListener { action() }
-            tooltipText = description
+            tooltipCompat = description
         }
 
     inner class Segmented(val view: LinearLayout, private val items: List<TextView>, private val pick: (Int) -> Unit) {
@@ -862,7 +867,7 @@ class MobileUi(val activity: Activity) {
             // setSingleLine resets the transformation, which would show secrets in plain text.
             if (secret) transformationMethod = PasswordTransformationMethod.getInstance()
             if (mono) { typeface = android.graphics.Typeface.MONOSPACE; textSize = 13f }
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            if (android.os.Build.VERSION.SDK_INT >= 26) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
             contentDescription = null
             setOnFocusChangeListener { _, focused -> if (title.currentTextColor != p.error) title.setTextColor(if (focused) p.primary else p.onSurfaceVariant) }
         }

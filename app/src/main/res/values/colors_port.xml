@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- homedroid5.1 port: Android 5 can't draw dark status bar icons, so the light theme keeps
+         a dark bar there; values-v23 restores the light one. -->
+    <color name="status_bar_light_theme">#004D3F</color>
+</resources>

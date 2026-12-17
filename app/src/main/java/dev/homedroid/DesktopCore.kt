@@ -3,7 +3,6 @@ package dev.homedroid
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.concurrent.CompletableFuture
 
 /** Android-free wire format, credentials and pairing policy. */
 object DesktopCore {

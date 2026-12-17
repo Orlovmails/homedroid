@@ -5,6 +5,8 @@ plugins {
 }
 
 dependencies {
+    // homedroid5.1 port: java.time and java.nio.file on Android 5-7 (both need API 26 natively).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
@@ -39,7 +41,7 @@ android {
     defaultConfig {
         // Hardware checks can run beside the release install without replacing its data.
         applicationId = if (providers.gradleProperty("cameraTest").orNull == "true") "dev.homedroid.cameratest" else "dev.homedroid"
-        minSdk = 26
+        minSdk = 22 // homedroid5.1 port: Android 5.1 (upstream: 26)
         targetSdk = 36
         // Reserve ten Android version codes per release (2.0.1 = 20010, 0.9.9 = 9090).
         versionCode = 20010
@@ -86,7 +88,14 @@ android {
         }
     }
 
+    // PORT-TEMP: inventory of framework calls newer than minSdk; removed after the port pass.
+    lint {
+        checkOnly += "NewApi"
+        abortOnError = false
+    }
+
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }

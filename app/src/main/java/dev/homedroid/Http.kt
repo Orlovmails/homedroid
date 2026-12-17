@@ -137,7 +137,7 @@ class Http(
     private val handler: (Request) -> Response,
 ) {
     private val pool = ThreadPoolExecutor(threads, threads, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(32))
-    private val clients = ConcurrentHashMap.newKeySet<Socket>()
+    private val clients = concurrentSet<Socket>()
     private val leases = Executors.newSingleThreadScheduledExecutor()
     private var socket: ServerSocket? = null
 

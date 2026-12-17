@@ -2,7 +2,6 @@ package dev.homedroid
 
 import android.Manifest
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -28,7 +27,6 @@ import android.util.Range
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
@@ -47,10 +45,10 @@ class DesktopWebcamService : Service() {
     companion object {
         @Volatile var instance: DesktopWebcamService? = null
             private set
-        fun arm(ctx: Context) { ctx.startForegroundService(Intent(ctx, DesktopWebcamService::class.java)) }
+        fun arm(ctx: Context) { ctx.startForegroundServiceCompat(Intent(ctx, DesktopWebcamService::class.java)) }
         fun stop(ctx: Context) { ctx.stopService(Intent(ctx, DesktopWebcamService::class.java)) }
         fun cameras(ctx: Context): JSONArray = JSONArray().apply {
-            val manager = ctx.getSystemService(CameraManager::class.java)
+            val manager = ctx.systemService(CameraManager::class.java)
             runCatching {
                 manager.cameraIdList.forEach { id ->
                     val c = manager.getCameraCharacteristics(id)
@@ -84,15 +82,15 @@ class DesktopWebcamService : Service() {
     override fun onCreate() {
         super.onCreate()
         thread = HandlerThread("desktop-camera").apply { start() }; handler = Handler(thread.looper)
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { stopSelf(); return }
+        if (!hasPermission(Manifest.permission.CAMERA)) { stopSelf(); return }
         try {
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel("desktop-webcam", "Desktop webcam", NotificationManager.IMPORTANCE_LOW))
+            val nm = systemService(NotificationManager::class.java)
+            nm.createChannelCompat("desktop-webcam", "Desktop webcam", NotificationManager.IMPORTANCE_LOW)
             val open = PendingIntent.getActivity(this, 20, Intent(this, MacroPadActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             val stop = PendingIntent.getService(this, 21, Intent(this, DesktopWebcamService::class.java).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)
-            val notification = Notification.Builder(this, "desktop-webcam").setSmallIcon(R.drawable.ic_stat)
+            val notification = notificationBuilder(this, "desktop-webcam").setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("Desktop webcam ready").setContentText("Paired computers can request the camera")
-                .setContentIntent(open).setOngoing(true).addAction(Notification.Action.Builder(null, "Stop webcam", stop).build()).build()
+                .setContentIntent(open).setOngoing(true).addAction(notificationAction("Stop webcam", stop).build()).build()
             if (Build.VERSION.SDK_INT >= 30) startForeground(8, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
             else startForeground(8, notification)
             instance = this
@@ -141,7 +139,7 @@ class DesktopWebcamService : Service() {
     @Suppress("DEPRECATION", "MissingPermission")
     private fun open(c: Capture, requested: String, width: Int, height: Int, fps: Int, quality: Int) {
         if (!c.active) return
-        val manager = getSystemService(CameraManager::class.java)
+        val manager = systemService(CameraManager::class.java)
         val id = resolveCamera(requested)
         val generation = ++c.generation
         val characteristics = manager.getCameraCharacteristics(id); c.characteristics = characteristics
@@ -213,7 +211,7 @@ class DesktopWebcamService : Service() {
         }, handler)
     }
     private fun resolveCamera(requested: String): String {
-        val manager = getSystemService(CameraManager::class.java)
+        val manager = systemService(CameraManager::class.java)
         return if (requested in setOf("front", "back")) manager.cameraIdList.firstOrNull {
             manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) ==
                 if (requested == "front") CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK
@@ -273,7 +271,7 @@ class DesktopWebcamService : Service() {
             try {
                 if (body.has("camera")) require(body.get("camera") is String) { "camera must be an id, front or back" }
                 val id = resolveCamera(if (body.has("camera")) body.getString("camera") else c.settings.getString("camera"))
-                val description = DesktopCameraControls.describe(id, getSystemService(CameraManager::class.java).getCameraCharacteristics(id))
+                val description = DesktopCameraControls.describe(id, systemService(CameraManager::class.java).getCameraCharacteristics(id))
                 val next = DesktopCameraCore.merge(c.settings, body, description)
                 val restart = listOf("camera", "width", "height", "fps").any { next.get(it).toString() != c.settings.get(it).toString() }
                 if (restart) {
