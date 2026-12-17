@@ -95,8 +95,22 @@ class RootChrootCoreTest {
         assertTrue(cmd.contains("find '/f/alpine' '/f/appdata' -xdev ! -user 10293 -exec sh -c"))
         assertTrue(cmd.contains("chown -h 10293:10293"))
         assertTrue(cmd.contains("chcon -h"))
-        assertTrue(cmd.contains("ls -Zd '/f/alpine'"))
+        assertTrue(cmd.contains("ls -Zd '/f/alpine' | grep -o 'u:object_r:[^ ]*' | head -n 1"))
         assertEquals("true", RootChrootCore.chownCommand(1, emptyList()))
+    }
+
+    /** The context line of `chownCommand`, fed what toybox and Android 5's toolbox print for `ls -Zd`. */
+    @Test fun theAppsContextIsFoundInEitherLsFormat() {
+        if (!File("/bin/sh").exists()) return
+        val line = RootChrootCore.chownCommand(1, listOf("/f/alpine")).lines().first()
+        for ((ls, want) in listOf(
+            "u:object_r:app_data_file:s0:c37,c257,c512,c768 /f/alpine" to "u:object_r:app_data_file:s0:c37,c257,c512,c768",
+            "drwxrwx--x u0_a25   u0_a25            u:object_r:app_data_file:s0 alpine" to "u:object_r:app_data_file:s0",
+        )) {
+            val script = "ls() { echo ${RootCore.quote(ls)}; }\n$line\necho \"\$ctx\""
+            val p = ProcessBuilder("/bin/sh", "-c", script).redirectErrorStream(true).start()
+            assertEquals(want, p.inputStream.bufferedReader().readText().trim())
+        }
     }
 
     @Test fun parsesTheProbeOutput() {

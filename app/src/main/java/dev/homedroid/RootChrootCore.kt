@@ -172,9 +172,10 @@ object RootChrootCore {
      */
     fun chownCommand(uid: Int, dirs: Collection<String>): String {
         val roots = dirs.joinToString(" ") { RootCore.quote(it) }
-        // The context of the first folder is what the app's own files have (including its categories).
+        // The context of the first folder is what the app's own files have (including its categories). Newer ls -Zd
+        // prints it first; Android 5's toolbox prints the mode and owners first, so it is picked out by its shape.
         val first = dirs.firstOrNull() ?: return "true"
-        return "ctx=\$(ls -Zd ${RootCore.quote(first)} | cut -d' ' -f1)\n" +
+        return "ctx=\$(ls -Zd ${RootCore.quote(first)} | grep -o 'u:object_r:[^ ]*' | head -n 1)\n" +
             "find $roots -xdev ! -user $uid -exec sh -c 'chown -h $uid:$uid \"\$@\"; [ -n \"\$0\" ] && chcon -h \"\$0\" \"\$@\"' \"\$ctx\" {} +"
     }
 

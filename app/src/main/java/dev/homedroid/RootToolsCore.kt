@@ -4,10 +4,11 @@ package dev.homedroid
  * Where root scripts find the command-line tools Android 5 and 6 lack (homedroid5.1 port).
  *
  * Their toolbox has no head, stat, cut, sha256sum, nsenter, unshare, chroot, find, printf or tr,
- * its readlink has no `-f`, its chmod no symbolic modes such as `go-rwx` and its mount no `rprivate`
- * or `rbind` (the chroot launcher needs both). The app ships a toybox as `libtoybox.so`. As root,
- * [setupScript] links the tools below to it in [binDir], a root-owned folder: below API 24 all of
- * them (the system's versions are missing or too old), from API 24 only those the system lacks.
+ * its readlink has no `-f`, its chmod no symbolic modes such as `go-rwx`, its mount no `rprivate`
+ * or `rbind` (the chroot launcher needs both) and its chcon no `-h`. The app ships a toybox as
+ * `libtoybox.so`. As root, [setupScript] links the tools below to it in [binDir], a root-owned
+ * folder: below API 24 all of them (the system's versions are missing or too old), from API 24
+ * only those the system lacks.
  * Every root script then runs with [pathPrefix] in front, so the plain command names resolve to
  * the system's tool where it has a good one and to toybox otherwise.
  *
@@ -25,7 +26,7 @@ object RootToolsCore {
 
     /** Commands linked to toybox. `toybox` itself lets scripts call `toybox kill` as on newer phones. Keep in step with native/build-toybox.sh. */
     val TOOLS = listOf(
-        "basename", "chmod", "chroot", "cut", "dirname", "find", "grep", "head", "kill", "mount", "nsenter",
+        "basename", "chcon", "chmod", "chroot", "cut", "dirname", "find", "grep", "head", "kill", "mount", "nsenter",
         "printf", "readlink", "sha256sum", "stat", "toybox", "tr", "umount", "unshare", "wc", "which",
     )
 

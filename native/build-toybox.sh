@@ -2,10 +2,10 @@
 # Cross-compiles a small toybox into app/src/main/jniLibs/<abi>/libtoybox.so.
 #
 # Android 5 and 6 ship toolbox without head, stat, cut, sha256sum, nsenter, unshare, chroot, find,
-# printf, tr and friends, and with a mount that has no rprivate or rbind; the root scripts (USB
-# disks, chroot) need them. Root.kt, through RootToolsCore.kt, links the
-# commands below to this binary in a root-owned folder and puts it on the root shell's PATH
-# (homedroid5.1 port). Only the commands listed in TOYS are built in.
+# printf, tr and friends, with a mount that has no rprivate or rbind and a chcon without -h; the
+# root scripts (USB disks, chroot) need them. Root.kt, through RootToolsCore.kt, links the commands
+# below to this binary in a root-owned folder and puts it on the root shell's PATH (homedroid5.1
+# port). Only the commands listed in TOYS are built in.
 set -euo pipefail
 
 TOYBOX_VERSION="${TOYBOX_VERSION:-0.8.15}"
@@ -15,7 +15,7 @@ TOYBOX_SHA256="${TOYBOX_SHA256:-44e2bab43dfe2c171743297631ce558c6d9ed38b87a66fd7
 API="${API:-21}"
 
 # Keep in step with RootToolsCore.TOOLS (plus toybox itself, which needs no config).
-TOYS="basename chmod chroot cut dirname find grep head kill mount nsenter printf readlink sha256sum stat tr umount unshare wc which"
+TOYS="basename chcon chmod chroot cut dirname find grep head kill mount nsenter printf readlink sha256sum stat tr umount unshare wc which"
 
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$here/.work"
@@ -52,13 +52,15 @@ for abi in "${abis[@]}"; do
     for t in $TOYS; do echo "CONFIG_$(echo "$t" | tr a-z A-Z)=y" >> "$cfg"; done
     # sha256sum from toybox's own code, not a libcrypto the NDK doesn't have.
     echo "CONFIG_TOYBOX_LIBCRYPTO=n" >> "$cfg"
+    # chcon needs SELinux support; compat/selinux/selinux.h stands in for the libselinux the NDK lacks.
+    echo "CONFIG_TOYBOX_SELINUX=y" >> "$cfg"
     echo "CONFIG_TOYBOX_HELP=y" >> "$cfg"
     make allnoconfig KCONFIG_ALLCONFIG="$cfg" >/dev/null
     for t in $TOYS; do
       grep -q "^CONFIG_$(echo "$t" | tr a-z A-Z)=y" .config || { echo "toybox config lacks $t" >&2; exit 1; }
     done
     CC="$tc/$triple$API-clang" HOSTCC=cc NOSTRIP=1 \
-      CFLAGS="-Os -ffunction-sections -fdata-sections -include $here/compat/toybox_compat.c" \
+      CFLAGS="-Os -ffunction-sections -fdata-sections -I$here/compat -include $here/compat/toybox_compat.c" \
       LDFLAGS="-Wl,--gc-sections -Wl,--hash-style=both -Wl,-z,max-page-size=16384" \
       make toybox >/dev/null
     mkdir -p "$out/$abi"

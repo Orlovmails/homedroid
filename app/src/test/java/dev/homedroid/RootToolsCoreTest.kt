@@ -52,11 +52,11 @@ class RootToolsCoreTest {
     }
 
     @Test fun everyToolTheRootScriptsNeedIsLinked() {
-        for (t in listOf("head", "stat", "cut", "sha256sum", "nsenter", "unshare", "chroot", "find", "which", "basename", "dirname", "wc", "printf", "tr", "readlink", "chmod", "mount", "umount")) {
+        for (t in listOf("head", "stat", "cut", "sha256sum", "nsenter", "unshare", "chroot", "find", "which", "basename", "dirname", "wc", "printf", "tr", "readlink", "chmod", "chcon", "mount", "umount")) {
             assertTrue(t, t in RootToolsCore.TOOLS)
         }
-        // The old toolbox's chmod takes no `go-rwx`, its mount no `rprivate`. chown, ls and the like stay the system's own.
-        for (t in listOf("chown", "chcon", "ls", "cat", "rm", "ln", "mkdir")) assertFalse(t, t in RootToolsCore.TOOLS)
+        // The old toolbox's chmod takes no `go-rwx`, its mount no `rprivate`, its chcon no `-h`. chown, ls and the like stay the system's own.
+        for (t in listOf("chown", "ls", "cat", "rm", "ln", "mkdir")) assertFalse(t, t in RootToolsCore.TOOLS)
     }
 
     @Test fun theToolListMatchesWhatTheBuildPutsInToybox() {
