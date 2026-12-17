@@ -179,6 +179,7 @@ class AppsActivity : MobileActivity() {
         val description = when (app.id) {
             "mosquitto" -> getString(R.string.apps_mosquitto_description)
             "filex" -> getString(R.string.apps_filex_description)
+            "wireguard" -> getString(R.string.apps_wireguard_description)
             "minecraft" -> getString(R.string.apps_minecraft_description)
             "n8n" -> getString(R.string.apps_n8n_description)
             "node-red" -> getString(R.string.apps_node_red_description)
@@ -638,6 +639,7 @@ class AppsActivity : MobileActivity() {
                 "audiobookshelf" -> getString(R.string.module_audiobookshelf_resources)
                 "mosquitto" -> getString(R.string.apps_mosquitto_resource_note)
                 "filex" -> getString(R.string.apps_filex_resource_note)
+                "wireguard" -> getString(R.string.apps_wireguard_resource_note)
                 "minecraft" -> getString(R.string.apps_minecraft_resource_note)
                 "n8n" -> getString(R.string.apps_n8n_resource_note)
                 "node-red" -> getString(R.string.apps_node_red_resource_note)

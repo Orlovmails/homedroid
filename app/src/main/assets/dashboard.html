@@ -3845,7 +3845,7 @@ const MODULE_LOGOS = new Set([
 const MODULE_GLYPHS = new Map([
   ['ai', 'sparkle'], ['aria2', 'download'], ['camera', 'camera'], ['n8n', 'flow'], ['network', 'net'],
   ['ir', 'ir'], ['repeater', 'wifi'], ['solver', 'shield'], ['ssh', 'terminal'], ['tunnel', 'cloud'],
-  ['web', 'globe'], ['wol', 'power'],
+  ['web', 'globe'], ['wireguard', 'shield'], ['wol', 'power'],
 ]);
 const VIDEO_GUIDES = {tailscale: 'remote-access', tunnel: 'remote-access', adguard: 'adguard', mail: 'mail', stalwart: 'mail', prowlarr: 'media-automation', radarr: 'media-automation', sonarr: 'media-automation', seerr: 'media-automation', ai: 'ai', repeater: 'wifi-repeater', mcp: 'mcp', desktop: 'desktop'};
 const videoGuideLink = id => VIDEO_GUIDES[id] ? `<a class="btn ghost sm" href="https://homedroid.seltiv.com/guides/${VIDEO_GUIDES[id]}/" target="_blank" rel="noopener">Video guide</a>` : '';
@@ -3938,6 +3938,12 @@ const localizedModules = {
     'pt-BR': {description: 'Compartilhe arquivos por links e solicitações, gerencie contas com acesso por pasta e use WebDAV.', note: 'A indexação e a criação de miniaturas aumentam o uso da CPU após envios grandes.'},
     ar: {description: 'شارك الملفات عبر الروابط والطلبات، وأدر الحسابات بصلاحيات لكل مجلد، واستخدم WebDAV.', note: 'تزداد حمولة المعالج أثناء الفهرسة وإنشاء الصور المصغّرة بعد رفع ملفات كبيرة.'},
     ru: {description: 'Делитесь файлами по ссылкам и запросам файлов, управляйте аккаунтами с доступом по папкам и используйте WebDAV.', note: 'Индексация и создание миниатюр повышают нагрузку на процессор после больших отправок.'},
+  },
+  wireguard: {
+    en: {description: "Join a WireGuard network without root or a VPN slot, using wireproxy in userspace. Put your config in wireproxy.conf in the WireGuard folder under Files (it holds this phone's public key and examples), then turn the module on. WireGuard peers reach the phone services you list under [TCPServerTunnel]; apps on this phone can use the tunnel through a SOCKS5 or HTTP proxy.", note: 'Encrypts traffic in software, so large transfers keep a core busy.'},
+    'pt-BR': {description: 'Entre em uma rede WireGuard sem root e sem ocupar a VPN do Android, com o wireproxy em espaço de usuário. Coloque sua configuração em wireproxy.conf na pasta WireGuard em Arquivos (ele traz a chave pública deste celular e exemplos) e ligue o módulo. Os pares WireGuard acessam os serviços do celular listados em [TCPServerTunnel]; os apps deste celular podem usar o túnel por um proxy SOCKS5 ou HTTP.', note: 'Criptografa o tráfego por software, então transferências grandes ocupam um núcleo.'},
+    ar: {description: 'انضم إلى شبكة WireGuard دون صلاحيات الجذر ودون شغل VPN في Android، باستخدام wireproxy في مساحة المستخدم. ضع إعداداتك في wireproxy.conf داخل مجلد WireGuard ضمن الملفات (يحتوي المفتاح العام لهذا الهاتف وأمثلة)، ثم شغّل الوحدة. يصل نظراء WireGuard إلى خدمات الهاتف التي تذكرها تحت [TCPServerTunnel]، ويمكن لتطبيقات هذا الهاتف استخدام النفق عبر وكيل SOCKS5 أو HTTP.', note: 'يشفّر حركة البيانات برمجيًا، لذا تُبقي عمليات النقل الكبيرة نواة معالج مشغولة.'},
+    ru: {description: 'Подключайтесь к сети WireGuard без root и без VPN-слота Android: wireproxy работает в пространстве пользователя. Положите конфигурацию в wireproxy.conf в папке WireGuard в разделе «Файлы» (там уже есть публичный ключ этого телефона и примеры) и включите модуль. Узлы WireGuard получают доступ к сервисам телефона, перечисленным в [TCPServerTunnel], а приложения на телефоне могут ходить в туннель через прокси SOCKS5 или HTTP.', note: 'Шифрует трафик программно, поэтому большие передачи занимают одно ядро процессора.'},
   },
   minecraft: {
     en: {description: 'Host a Minecraft Java Edition server with Paper. Pick a Paper version, accept the Minecraft EULA from the module card, turn it on, and join this phone on TCP port 25565 with a matching Java Edition client.', note: 'World generation raises CPU use. The Java heap is 1 GB by default; change it in the server settings.'},

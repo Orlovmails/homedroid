@@ -582,6 +582,8 @@
     <string name="apps_connection_details">Port %1$d\nUsername %2$s\nDefault password %3$s</string>
     <string name="apps_filex_description">Share files with links and file requests, manage accounts with per-folder access, and use WebDAV.</string>
     <string name="apps_filex_resource_note">Indexing and thumbnail generation increase CPU use after large uploads.</string>
+    <string name="apps_wireguard_description">Join a WireGuard network without root or a VPN slot. Put your config in the WireGuard folder under Files.</string>
+    <string name="apps_wireguard_resource_note">Encrypts traffic in software, so large transfers keep a core busy.</string>
     <string name="apps_n8n_description">Visual workflow automation platform. Connect apps, webhooks, APIs and schedules with a drag-and-drop editor. Open with the initial login under Connection details and change that password after first sign-in.</string>
     <string name="apps_n8n_resource_note">About 400 MB idle; rises while running workflows and code nodes.</string>
     <string name="apps_node_red_description">Low-code flow editor for IoT and home automation. Wire MQTT, HTTP, webhooks, schedules and devices together in the browser. Sign in as admin with the password under Connection details; to use Mosquitto, add an MQTT broker at 127.0.0.1:18830 with its credentials.</string>

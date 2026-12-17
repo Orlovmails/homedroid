@@ -542,6 +542,39 @@
     }
   },
   {
+    "id": "wireguard",
+    "name": "WireGuard (wireproxy)",
+    "description": "Join a WireGuard network without root or a VPN slot, using wireproxy in userspace. Put your config in wireproxy.conf in the WireGuard folder under Files (it holds this phone's public key and examples), then turn the module on. Devices on the WireGuard network reach this phone's services you list under [TCPServerTunnel], and apps on this phone can use the tunnel through a SOCKS5 or HTTP proxy. It does not route the whole phone's traffic.",
+    "port": 8828,
+    "openable": false,
+    "size": "≈ 12 MB",
+    "arches": [
+      "arm64",
+      "arm",
+      "amd64"
+    ],
+    "install": "# wireproxy's static Linux builds from GitHub, pinned and checked against their SHA-256 (Alpine\n# has no wireproxy package). It runs WireGuard in userspace, so it needs no root and no tun device.\nVER=1.1.3\napk add --no-cache ca-certificates wireguard-tools-wg\ncase \"$(apk --print-arch)\" in\n  aarch64) T=linux_arm64; SUM=370e00bd2167960d1ecd1c3c1439715bbaa94a0a110a2040468670c9af6021b6 ;;\n  armv7|armhf) T=linux_arm; SUM=19bbc5571f8f7a00e35f6f0d653201f25de2ce1a25659e4a45fb9e00929c954c ;;\n  x86_64)  T=linux_amd64; SUM=e88c1d090740373fc606c1bafd81d9a5eadc642cce5667616e20e9d7a444f51c ;;\n  *) echo \"wireproxy has no build for this CPU\"; exit 1 ;;\nesac\nmkdir -p /var/lib/wireguard /srv/wireguard /usr/local/bin /usr/local/share\nchmod 700 /var/lib/wireguard\n# This phone's WireGuard key pair, made once and kept across updates.\nif [ ! -s /var/lib/wireguard/private.key ]; then\n  (umask 077\n   wg genkey > /var/lib/wireguard/private.key.new\n   mv /var/lib/wireguard/private.key.new /var/lib/wireguard/private.key)\nfi\nwg pubkey < /var/lib/wireguard/private.key > /var/lib/wireguard/public.key.new\nmv /var/lib/wireguard/public.key.new /var/lib/wireguard/public.key\n# Only on first install, so the user's own config is kept. A config pasted from a WireGuard server\n# or provider can replace the whole file.\nconf=/srv/wireguard/wireproxy.conf\nif [ ! -e \"$conf\" ]; then\n  (umask 077\n   cat > \"$conf.new\" <<CONF\n# WireGuard for Homedroid (wireproxy, userspace: no root, no VPN slot).\n# Paste the config your WireGuard server or provider gave you, or fill in the lines below.\n# This phone's public key, for the other side's [Peer] entry:\n#   $(cat /var/lib/wireguard/public.key)\n# The module starts once this file has a [Peer] section.\n\n[Interface]\nPrivateKey = $(cat /var/lib/wireguard/private.key)\n# The address the other side gave this phone:\n# Address = 10.8.0.2/32\n# DNS = 10.8.0.1\n\n# [Peer]\n# PublicKey = <the other side's public key>\n# Endpoint = vpn.example.com:51820\n# AllowedIPs = 10.8.0.0/24\n# PersistentKeepalive = 25\n\n# Let devices on the WireGuard network reach this phone's Homedroid dashboard on port 8800:\n# [TCPServerTunnel]\n# ListenPort = 8800\n# Target = 127.0.0.1:8800\n\n# Let apps on this phone use the tunnel through a SOCKS5 proxy:\n# [Socks5]\n# BindAddress = 127.0.0.1:25344\nCONF\n   mv \"$conf.new\" \"$conf\")\nfi\nchmod 600 \"$conf\"\nif [ \"$(cat /usr/local/share/wireproxy.version 2>/dev/null)\" != \"$VER\" ]; then\n  URL=\"https://github.com/whyvl/wireproxy/releases/download/v$VER/wireproxy_$T.tar.gz\"\n  rm -rf /tmp/wireproxy-dl\n  mkdir -p /tmp/wireproxy-dl\n  cd /tmp/wireproxy-dl\n  wget -q -O wireproxy.tgz \"$URL\" || { echo \"Download failed: $URL\"; exit 1; }\n  echo \"$SUM  wireproxy.tgz\" | sha256sum -c - >/dev/null || { echo \"Checksum mismatch for $URL\"; exit 1; }\n  tar xzf wireproxy.tgz wireproxy || { echo \"Could not unpack $URL\"; exit 1; }\n  chmod 755 wireproxy\n  mv wireproxy /usr/local/bin/wireproxy.new\n  mv /usr/local/bin/wireproxy.new /usr/local/bin/wireproxy\n  cd /\n  rm -rf /tmp/wireproxy-dl\n  printf '%s' \"$VER\" > /usr/local/share/wireproxy.version.new\n  mv /usr/local/share/wireproxy.version.new /usr/local/share/wireproxy.version\nfi",
+    "uninstall": "rm -f /usr/local/bin/wireproxy /usr/local/share/wireproxy.version",
+    "data": [
+      "/var/lib/wireguard"
+    ],
+    "run": [
+      "/bin/sh",
+      "-ec",
+      "conf=/srv/wireguard/wireproxy.conf\n[ -s \"$conf\" ] || { echo 'Homedroid wireguard: wireproxy.conf is missing from the WireGuard folder; reinstall this module.'; exit 1; }\ntr -d '\\r' < \"$conf\" | grep -qi '^[[:space:]]*\\[peer\\]' || { echo 'Homedroid wireguard: add a [Peer] section to wireproxy.conf in the WireGuard folder under Files.'; exit 1; }\nexec /usr/local/bin/wireproxy -c \"$conf\" -i 127.0.0.1:8828"
+    ],
+    "env": {},
+    "storage": {
+      "path": "/srv/wireguard",
+      "label": "WireGuard"
+    },
+    "update": {
+      "kind": "stamp",
+      "file": "/usr/local/share/wireproxy.version",
+      "target": "1.1.3"
+    }
+  },
+  {
     "id": "stalwart",
     "name": "Mail server (Stalwart)",
     "description": "Your own email: SMTP, IMAP and JMAP with a web admin. Open Mail in the dashboard for the setup wizard, the DNS records to add and the settings for your mail apps. Home internet connections often block port 25; read the mail guide first.",

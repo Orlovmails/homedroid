@@ -588,6 +588,8 @@
     <string name="apps_connection_details">Порт %1$d\nИмя пользователя %2$s\nПароль по умолчанию %3$s</string>
     <string name="apps_filex_description">Делитесь файлами по ссылкам и запросам файлов, ведите учётные записи с доступом по папкам, работайте через WebDAV.</string>
     <string name="apps_filex_resource_note">Индексация и создание миниатюр нагружают ЦП после больших загрузок.</string>
+    <string name="apps_wireguard_description">Подключайтесь к сети WireGuard без root и без VPN-слота Android. Положите конфигурацию в папку WireGuard в разделе «Файлы».</string>
+    <string name="apps_wireguard_resource_note">Шифрует трафик программно, поэтому большие передачи занимают одно ядро процессора.</string>
     <string name="apps_n8n_description">Платформа визуальной автоматизации процессов. Соединяйте приложения, вебхуки, API и расписания в редакторе с перетаскиванием. Откройте с первоначальным входом из «Деталей подключения» и смените этот пароль после первого входа.</string>
     <string name="apps_n8n_resource_note">Около 400 МБ в простое; растёт при выполнении сценариев и узлов кода.</string>
     <string name="apps_node_red_description">Low-code редактор потоков для IoT и умного дома. Соединяйте MQTT, HTTP, webhooks, расписания и устройства прямо в браузере. Войдите как admin с паролем из «Данных подключения»; чтобы использовать Mosquitto, добавьте MQTT-брокер 127.0.0.1:18830 с его учётными данными.</string>

@@ -66,6 +66,22 @@ test('stamp apps match their single source of truth', () => {
           assert.ok(line.test(app.install), `filex install script pins a SHA-256 for ${a}`);
         }
       }
+      if (app.id === 'wireguard') {
+        const ver = /^VER=(\S+)$/m.exec(app.install)?.[1];
+        assert.equal(app.update.target, ver, 'wireguard update.target must match VER in install script');
+        assert.deepEqual(app.arches, ['arm64', 'arm', 'amd64'], 'wireproxy publishes builds for these CPUs');
+        for (const a of app.arches) {
+          const line = new RegExp(`^\\s+${archMap[a]}\\S*\\)\\s.*\\bSUM=([0-9a-f]{64})\\b`, 'm');
+          assert.ok(line.test(app.install), `wireguard install script pins a SHA-256 for ${a}`);
+        }
+        assert.match(app.install, /sha256sum -c -/, 'wireguard checks the download before using it');
+        const stampAt = app.install.lastIndexOf(app.update.file);
+        assert.ok(stampAt > app.install.indexOf('mv /usr/local/bin/wireproxy.new'), 'wireguard writes its stamp after the binary is in place');
+        assert.ok(!/\bsudo\b|\/dev\/net\/tun|ip link/.test(app.install + app.run.join('\n')), 'wireguard stays in userspace: no root, no tun device');
+        assert.match(app.run.join('\n'), /-i 127\.0\.0\.1:8828/, 'the health check port matches the catalog port');
+        assert.equal(app.port, 8828);
+        assert.equal(app.openable, false, 'wireproxy has no web UI');
+      }
       if (app.id === 'opencode') {
         const ver = /^VER=(\S+)$/m.exec(app.install)?.[1];
         assert.equal(app.update.target, ver, 'opencode update.target must match VER in install script');
