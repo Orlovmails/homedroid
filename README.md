@@ -119,16 +119,21 @@ Join this phone to your own WireGuard server, router or VPN provider without roo
 1. Install **WireGuard (wireproxy)** from Apps. It creates a key pair for the phone and a
    `wireproxy.conf` in the **WireGuard** folder under **Files** in the dashboard, with the phone's
    public key and examples.
-2. Paste the config your server or provider gave you, or fill in `Address` and a `[Peer]` section
+2. Paste the config your server or provider gave you (wg-quick format), or fill in `Address` and a `[Peer]` section
    (`PublicKey`, `Endpoint`, `AllowedIPs`, `PersistentKeepalive = 25`). On your server, add the
    phone's public key as a peer.
 3. Add a `[TCPServerTunnel]` section for each phone service peers should reach (for example the
-   dashboard on 8800 and SSH on 8022), and a `[Socks5]` section if apps on the phone should use
-   the tunnel.
+   dashboard on 8800 and SSH on 8022), and a `[Socks5]` or `[http]` section if apps on the phone
+   should use the tunnel.
 4. Upload the file and turn the module on. It starts once the config has a `[Peer]`.
 
-It does not route the whole phone's traffic, and peers reach only TCP services. Measured on the
-test phone: about 7 MB of RAM idle, about 27 MB during a transfer.
+It does not route the whole phone's traffic, and peers reach only TCP services (not DNS or other
+UDP services). Keep the WireGuard folder inside the app: the config holds the phone's private key.
+The module answers health checks on port 8828, on the phone only, and updates come from the pinned
+wireproxy release, checked against its SHA-256.
+
+Memory: 7–30 MB (about 7 MB idle, up to about 30 MB during a transfer, measured on the test phone).
+CPU: medium, because WireGuard encrypts in software and large transfers keep a core busy.
 
 ## Security on Android 5.1
 
@@ -390,7 +395,6 @@ To use a self-hosted Headscale server instead of Tailscale's own, enter its `htt
 | IR blaster | Sends infrared codes from the phone's own emitter (phones that have one; off by default; [guide](docs/guides/ir-blaster.md)) | 8800 |
 | Cluster | Paired phones, service management and file/app moves over mutual TLS | 8801 |
 | MCP server | Assistant tools, separate token, off by default | 8800, `/mcp` |
-| WireGuard (wireproxy) | Joins a WireGuard network in userspace: no root, no VPN slot. Exposes the services you list to WireGuard peers, plus a SOCKS5/HTTP proxy for apps on the phone | Health check 8828 (this phone only) |
 | Mail (Stalwart) | SMTP, IMAP and JMAP for your own domain; web admin | 2525, 2587, 4650, 9930, 8825 |
 | Syncthing | Peer-to-peer folder sync with your computers and phones, no cloud account | UI 8384, sync 22000, discovery 21027 |
 | Vaultwarden | Self-hosted Bitwarden password manager ([guide](docs/guides/vaultwarden.md)) | 8000 |
@@ -454,7 +458,6 @@ each module card, and the phone app on each app.
 | Immich | 0.8–1.5 GB | high | Thumbnails and video conversion after uploads use every core, then it settles. Face and object recognition stay off. |
 | AdGuard Home | 40–100 MB | low | Bigger blocklists use more memory. |
 | Eclipse Mosquitto | 5–15 MB (estimate) | low | Depends on connected devices and queued messages. |
-| WireGuard (wireproxy) | 7–30 MB | medium | About 7 MB idle and up to about 30 MB during a transfer, measured on Android 5.1. Encrypts traffic in software, so large transfers keep a core busy. |
 | Mail (Stalwart) | 80–200 MB | low | Spam checks add a little for each message. |
 | Syncthing | 40–150 MB | medium | Grows with the number of files it keeps in sync. Scanning and hashing new or changed files keeps a core busy for a while. |
 | Vaultwarden | 30–90 MB | low | About 32 MB idle; rises briefly during Argon2 logins or vault sync. |
@@ -990,20 +993,6 @@ active connections.
 Homedroid’s Tailscale forwards tailnet DNS port 53 to it. Set the phone as a custom nameserver
 and enable Override DNS servers in Tailscale, or use a router that supports an upstream DNS
 port. AdGuard’s UI is on 3000.
-
-**WireGuard (wireproxy)** joins this phone to an existing WireGuard network (your own server, a
-router or a VPN provider) with [wireproxy](https://github.com/whyvl/wireproxy), which runs
-WireGuard in userspace: no root, no tun device and no Android VPN slot, so it works next to
-Tailscale and on Android 5. On install Homedroid makes a key pair for the phone and writes
-`wireproxy.conf` to the module's **WireGuard** folder under **Files**, with the phone's public key
-and commented examples. Paste the config your server or provider gave you (wg-quick format), or
-fill in the address and the `[Peer]` section, then turn the module on; it waits for a `[Peer]`
-section before it starts. Add a `[TCPServerTunnel]` section for each phone service that WireGuard
-peers should reach (for example the dashboard on 8800 or SSH on 8022), and a `[Socks5]` or
-`[http]` section to send apps on the phone through the tunnel. It does not route the whole
-phone's traffic, and peers cannot reach UDP services on the phone (such as DNS). Keep the
-WireGuard folder inside the app: the config holds the phone's private key. The module checks its
-health on 8828, on this phone only. Updates use the pinned wireproxy release and its SHA-256.
 
 **Battery guard** is for a phone that never leaves its charger, which is what wears out and
 swells batteries. Android can't stop charging without root, so plug the charger into a smart
