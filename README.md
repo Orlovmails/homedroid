@@ -26,10 +26,13 @@ dashboard, Alpine Linux apps such as Syncthing, and WireGuard. Install one APK, 
 open the dashboard. **No root or Termux needed**; root unlocks a few extras.
 
 <p align="center">
-  <img src="docs/screenshots/android5-apps-wireguard.png" width="300" alt="Homedroid on a Lenovo P1ma40 with Android 5.1: the Apps screen with the WireGuard module installed and up to date">
+  <img src="docs/screenshots/android5-overview.png" width="250" alt="Overview on Android 5.1: the server is online with 4 of 4 services, and battery, temperature, CPU and memory are shown">
+  <img src="docs/screenshots/android5-services.png" width="250" alt="Services on Android 5.1: SSH and SFTP, web hosting, Tailscale and Syncthing are running">
+  <img src="docs/screenshots/android5-apps.png" width="250" alt="Apps on Android 5.1: the WireGuard (wireproxy) and Syncthing modules are running">
 </p>
 
-*Screenshot from a real Lenovo P1ma40 (MediaTek MT6735M, 2 GB RAM, Android 5.1).*
+*Screenshots from a real Lenovo P1ma40 (MediaTek MT6735M, 2 GB RAM, Android 5.1). The phone's
+address and the Syncthing login are hidden.*
 
 ## What works on Android 5.1
 
